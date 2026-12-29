@@ -156,10 +156,20 @@
 
     _recomputeEnergy() {
       let sum = 0;
+      const perChannel = [0, 0, 0];
       for (const rp of this.ripples) {
-        sum += rp.strength * rp.strength;
+        const e = rp.strength * rp.strength;
+        sum += e;
+        if (rp.channel >= 0 && rp.channel < 3) perChannel[rp.channel] += e;
       }
       this.totalEnergy = +sum.toFixed(1);
+      this.channelEnergy = perChannel.map((v) => +v.toFixed(1));
+
+      // Overall puzzle completion % combines low residual energy + successful cancellations
+      const baselineEnergy = 18.0;
+      const energyControl = Math.max(0, Math.min(1, 1 - this.totalEnergy / baselineEnergy));
+      const cancelProgress = Math.min(1, this.cancelledCount / 12);
+      this.completionPct = Math.round((energyControl * 0.6 + cancelProgress * 0.4) * 100);
     }
 
     update(dt, _elapsed, mosaicTiles) {
@@ -193,6 +203,19 @@
         rp.t += rp.dir * rp.speed * dt;
 
         if (rp.t > 1.04 || rp.t < -0.04) {
+          // Interconnected channel coupling: transfer attenuated wave to adjacent channel
+          if (!rp.transferred && rp.strength > 0.55) {
+            const nextCh = rp.channel === 1 ? (Math.random() < 0.5 ? 0 : 2) : 1;
+            this.ripples.push({
+              ...rp,
+              channel: nextCh,
+              t: rp.dir >= 0 ? 0.04 : 0.96,
+              baseStrength: rp.baseStrength * 0.62,
+              strength: rp.strength * 0.62,
+              transferred: true,
+              collided: false
+            });
+          }
           this.ripples.splice(i, 1);
         }
       }

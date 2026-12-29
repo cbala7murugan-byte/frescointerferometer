@@ -336,6 +336,7 @@
       set('mosaic-tile-state', this.mosaicTiles.getStateLabel(tile));
       set('ripple-energy', this.rippleSim.totalEnergy.toFixed(1));
       set('ripple-cancelled', String(this.rippleSim.cancelledCount));
+      set('ripple-global-pct', `${this.rippleSim.completionPct || 0}%`);
     }
 
     _syncAudioIndicators(muted) {
@@ -850,8 +851,10 @@
       this.hud.updateTelemetry(this.state, this.physics, performance.now());
       const eEl = document.getElementById('ripple-energy');
       const cEl = document.getElementById('ripple-cancelled');
+      const gEl = document.getElementById('ripple-global-pct');
       if (eEl) eEl.textContent = this.rippleSim.totalEnergy.toFixed(1);
       if (cEl) cEl.textContent = String(this.rippleSim.cancelledCount);
+      if (gEl) gEl.textContent = `${this.rippleSim.completionPct || 0}%`;
     }
   }
 

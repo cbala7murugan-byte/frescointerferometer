@@ -368,6 +368,31 @@
         ctx.fill();
       }
 
+      // Interconnected cross-channel bridge conduits linking West ↔ Center ↔ East
+      const bridgeTs = [0.44, 0.76];
+      ctx.save();
+      for (const bt of bridgeTs) {
+        const by = floorTop + (h - floorTop) * (bt * bt);
+        const x0 = Fresco.Easing.lerp(channels[0].tx, channels[0].bx, bt);
+        const x2 = Fresco.Easing.lerp(channels[2].tx, channels[2].bx, bt);
+        ctx.strokeStyle = 'rgba(42, 134, 142, 0.45)';
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        ctx.moveTo(x0, by);
+        ctx.lineTo(x2, by);
+        ctx.stroke();
+
+        ctx.strokeStyle = 'rgba(232, 198, 126, 0.32)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(x0, by - 3);
+        ctx.lineTo(x2, by - 3);
+        ctx.moveTo(x0, by + 3);
+        ctx.lineTo(x2, by + 3);
+        ctx.stroke();
+      }
+      ctx.restore();
+
       // Animated flowing ripples driven by RippleSimulation (or fallback array)
       ctx.globalCompositeOperation = 'screen';
       const activeRipples = rippleSim ? rippleSim.ripples : this.ripples;
