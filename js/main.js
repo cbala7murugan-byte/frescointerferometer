@@ -780,6 +780,17 @@
         this.rippleSim.emitBurst(0, 1.15);
         this.rippleSim.emitBurst(2, 1.15);
         this.modals.showToast('Level 2: Coordinate both West & East channels before the plaster dries!', 3400);
+      } else if (sp.level === 3) {
+        // Level 3 Medium: additional sources, faster ripples, stronger amplitudes across all 3 channels
+        this.levelTimeLeft = 110;
+        this.mosaicTiles.dryingRate = 0.014;
+        this.rippleSim.tideDuration = 10.5;
+        for (const em of this.rippleSim.emitters) {
+          em.speed = Math.min(0.42, em.speed * 1.22);
+          em.baseStrength = Math.min(1.65, em.baseStrength * 1.22);
+        }
+        this.rippleSim.emitBurst(null, 1.4);
+        this.modals.showToast('Level 3 (Medium): Manage strong multi-channel interference!', 3600);
       } else {
         this.levelTimeLeft = sp.difficulty === 'Hard' ? 95 : sp.difficulty === 'Medium' ? 110 : 125;
         this.rippleSim.tideDuration = 14.0;
