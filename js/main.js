@@ -337,6 +337,7 @@
       set('ripple-energy', this.rippleSim.totalEnergy.toFixed(1));
       set('ripple-cancelled', String(this.rippleSim.cancelledCount));
       set('ripple-global-pct', `${this.rippleSim.completionPct || 0}%`);
+      set('mosaic-plaster-state', this.mosaicTiles.getPlasterLabel(tile));
     }
 
     _syncAudioIndicators(muted) {
@@ -705,6 +706,7 @@
     loadSpecimen(id) {
       const sp = this.levelManager.selectById(id, false);
       this.state.resetForSpecimen(sp);
+      this.mosaicTiles.resetPlasterForDifficulty(sp.difficulty);
       this.physics.loadSpecimen(sp);
       this.physics.preWarmDemo();
       this.controls.sync(this.state);
@@ -825,8 +827,15 @@
         return;
       }
 
-      // Continuously update dynamic water ripples across the three narrow channels
+      // Continuously update dynamic water ripples and lime-plaster drying timers
       this.rippleSim.update(dt, elapsed, this.mosaicTiles);
+      this.mosaicTiles.updatePlaster(dt, (tile, status) => {
+        if (status === 'warning') {
+          this.modals.showToast(`Warning: ${tile.id} plaster drying (<30%)!`, 2600);
+        } else if (status === 'locked') {
+          this.modals.showToast(`${tile.id} plaster dried — tile locked!`, 3000);
+        }
+      });
 
       this.physics.step(dt, elapsed, this.state);
       this.particles.update(dt);
@@ -859,6 +868,8 @@
       if (gEl) gEl.textContent = `${this.rippleSim.completionPct || 0}%`;
       if (tsEl) tsEl.textContent = this.rippleSim.tideState;
       if (tcEl) tcEl.textContent = `${Math.ceil(this.rippleSim.tideCountdown)}s`;
+      const pEl = document.getElementById('mosaic-plaster-state');
+      if (pEl) pEl.textContent = this.mosaicTiles.getPlasterLabel(this.mosaicTiles.getSelected());
     }
   }
 

@@ -493,6 +493,21 @@
           ctx.globalAlpha = 1;
         }
 
+        // Lime-plaster drying progress arc around each tile
+        const plaster = tile.plaster !== undefined ? tile.plaster : 1;
+        const arcColor = plaster <= 0
+          ? 'rgba(130, 138, 150, 0.55)'
+          : plaster <= 0.3
+            ? '#ff5570'
+            : plaster <= 0.55
+              ? '#ffab4c'
+              : '#5ce1c6';
+        ctx.strokeStyle = arcColor;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(0, 0, pos.size * 0.72, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0.02, plaster));
+        ctx.stroke();
+
         // Rotated ornate mosaic diamond/square tile
         ctx.rotate(rad);
         const hs = pos.size * 0.5;

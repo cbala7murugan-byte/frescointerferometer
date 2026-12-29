@@ -13,15 +13,60 @@
   class MosaicTiles {
     constructor() {
       this.tiles = [
-        { id: 'M1', label: 'West Deflector', channel: 0, t: 0.34, shiftX: 0, effect: 'direction', alignment: 'aligned', orientationDeg: 0, strength: 1.0, phaseDeg: 0, adjusted: false },
-        { id: 'M2', label: 'West Phase Tile', channel: 0, t: 0.68, shiftX: 0, effect: 'phase', alignment: 'diagonal', orientationDeg: 90, strength: 1.0, phaseDeg: 90, adjusted: false },
-        { id: 'M3', label: 'Center Amplifier', channel: 1, t: 0.36, shiftX: 0, effect: 'strength', alignment: 'aligned', orientationDeg: 45, strength: 1.35, phaseDeg: 0, adjusted: false },
-        { id: 'M4', label: 'Center Phase Tile', channel: 1, t: 0.72, shiftX: 0, effect: 'phase', alignment: 'opposed', orientationDeg: 180, strength: 1.0, phaseDeg: 180, adjusted: false },
-        { id: 'M5', label: 'East Deflector', channel: 2, t: 0.38, shiftX: 0, effect: 'direction', alignment: 'diagonal', orientationDeg: 315, strength: 1.0, phaseDeg: 0, adjusted: false },
-        { id: 'M6', label: 'East Amplifier', channel: 2, t: 0.70, shiftX: 0, effect: 'strength', alignment: 'opposed', orientationDeg: 135, strength: 1.25, phaseDeg: 0, adjusted: false }
+        { id: 'M1', label: 'West Deflector', channel: 0, t: 0.34, shiftX: 0, effect: 'direction', alignment: 'aligned', orientationDeg: 0, strength: 1.0, phaseDeg: 0, adjusted: false, plaster: 1.0, warned: false },
+        { id: 'M2', label: 'West Phase Tile', channel: 0, t: 0.68, shiftX: 0, effect: 'phase', alignment: 'diagonal', orientationDeg: 90, strength: 1.0, phaseDeg: 90, adjusted: false, plaster: 1.0, warned: false },
+        { id: 'M3', label: 'Center Amplifier', channel: 1, t: 0.36, shiftX: 0, effect: 'strength', alignment: 'aligned', orientationDeg: 45, strength: 1.35, phaseDeg: 0, adjusted: false, plaster: 1.0, warned: false },
+        { id: 'M4', label: 'Center Phase Tile', channel: 1, t: 0.72, shiftX: 0, effect: 'phase', alignment: 'opposed', orientationDeg: 180, strength: 1.0, phaseDeg: 180, adjusted: false, plaster: 1.0, warned: false },
+        { id: 'M5', label: 'East Deflector', channel: 2, t: 0.38, shiftX: 0, effect: 'direction', alignment: 'diagonal', orientationDeg: 315, strength: 1.0, phaseDeg: 0, adjusted: false, plaster: 1.0, warned: false },
+        { id: 'M6', label: 'East Amplifier', channel: 2, t: 0.70, shiftX: 0, effect: 'strength', alignment: 'opposed', orientationDeg: 135, strength: 1.25, phaseDeg: 0, adjusted: false, plaster: 1.0, warned: false }
       ];
       this.selectedIndex = 0;
       this.preview = null; // Pending adjustment snapshot before confirm
+      this.dryingRate = 0.008; // Easy default
+    }
+
+    resetPlasterForDifficulty(difficulty) {
+      const rates = { Easy: 0.008, Medium: 0.014, Hard: 0.022 };
+      this.dryingRate = rates[difficulty] || 0.01;
+      for (const tile of this.tiles) {
+        tile.plaster = 1.0;
+        tile.warned = false;
+      }
+      this.preview = null;
+    }
+
+    updatePlaster(dt, onWarning) {
+      for (const tile of this.tiles) {
+        if (tile.plaster <= 0) continue;
+        tile.plaster = Math.max(0, tile.plaster - this.dryingRate * dt);
+        if (!tile.warned && tile.plaster <= 0.3 && tile.plaster > 0) {
+          tile.warned = true;
+          if (onWarning) onWarning(tile, 'warning');
+        } else if (tile.plaster === 0 && !tile.lockedNotified) {
+          tile.lockedNotified = true;
+          if (onWarning) onWarning(tile, 'locked');
+        }
+      }
+    }
+
+    isTileLocked(tile) {
+      const target = tile || this.getBaseSelected();
+      return target.plaster <= 0;
+    }
+
+    getEffortFactor(tile) {
+      const p = tile.plaster;
+      if (p <= 0) return 0;
+      if (p <= 0.55) return 0.5; // Partially dried plaster requires more adjustment effort
+      return 1.0;
+    }
+
+    getPlasterLabel(tile) {
+      const p = Math.round((tile.plaster ?? 1) * 100);
+      if (p <= 0) return 'Dried (Locked)';
+      if (p <= 30) return `Critical ${p}%`;
+      if (p <= 55) return `Drying ${p}%`;
+      return `Fresh ${p}%`;
     }
 
     getSelected() {
@@ -62,11 +107,14 @@
     }
 
     rotateSelected(deltaDeg = 45, asPreview = true) {
-      const tile = asPreview ? this._ensurePreview() : this.getBaseSelected();
-      tile.orientationDeg = ((tile.orientationDeg + deltaDeg) % 360 + 360) % 360;
+      const base = this.getBaseSelected();
+      if (this.isTileLocked(base)) return base;
+      const effort = this.getEffortFactor(base);
+      const tile = asPreview ? this._ensurePreview() : base;
+      tile.orientationDeg = ((tile.orientationDeg + deltaDeg * effort) % 360 + 360) % 360;
       tile.adjusted = true;
       if (tile.effect === 'phase') {
-        tile.phaseDeg = tile.orientationDeg;
+        tile.phaseDeg = Math.round(tile.orientationDeg);
       } else if (tile.effect === 'strength') {
         const norm = 0.5 + 0.5 * Math.cos((tile.orientationDeg * Math.PI) / 180);
         tile.strength = +(0.6 + norm * 1.3).toFixed(2);
@@ -75,21 +123,29 @@
     }
 
     shiftLateral(deltaX, asPreview = true) {
-      const tile = asPreview ? this._ensurePreview() : this.getBaseSelected();
-      tile.shiftX = Math.max(-18, Math.min(18, +(tile.shiftX + deltaX).toFixed(1)));
+      const base = this.getBaseSelected();
+      if (this.isTileLocked(base)) return base;
+      const effort = this.getEffortFactor(base);
+      const tile = asPreview ? this._ensurePreview() : base;
+      tile.shiftX = Math.max(-18, Math.min(18, +(tile.shiftX + deltaX * effort).toFixed(1)));
       tile.adjusted = true;
       return tile;
     }
 
     moveSelected(deltaT, asPreview = true) {
-      const tile = asPreview ? this._ensurePreview() : this.getBaseSelected();
-      tile.t = Math.max(0.18, Math.min(0.86, +(tile.t + deltaT).toFixed(3)));
+      const base = this.getBaseSelected();
+      if (this.isTileLocked(base)) return base;
+      const effort = this.getEffortFactor(base);
+      const tile = asPreview ? this._ensurePreview() : base;
+      tile.t = Math.max(0.18, Math.min(0.86, +(tile.t + deltaT * effort).toFixed(3)));
       tile.adjusted = true;
       return tile;
     }
 
     cycleAlignment(asPreview = true) {
-      const tile = asPreview ? this._ensurePreview() : this.getBaseSelected();
+      const base = this.getBaseSelected();
+      if (this.isTileLocked(base)) return base;
+      const tile = asPreview ? this._ensurePreview() : base;
       const nextIdx = (ALIGNMENTS.indexOf(tile.alignment) + 1) % ALIGNMENTS.length;
       tile.alignment = ALIGNMENTS[nextIdx];
       tile.adjusted = true;
