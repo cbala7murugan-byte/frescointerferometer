@@ -518,6 +518,57 @@ button {
   transform: translateY(-1px);
 }
 
+.tutorial-banner {
+  position: absolute;
+  top: 66px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: rgba(16, 22, 30, 0.92);
+  border: 1px solid rgba(240, 214, 147, 0.55);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.48);
+  z-index: 8;
+  max-width: 90%;
+}
+
+.tutorial-step-badge {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(92, 225, 198, 0.18);
+  border: 1px solid rgba(92, 225, 198, 0.5);
+  color: #8cf2dd;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.tutorial-text {
+  font-size: 11.5px;
+  color: var(--gold-bright);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tutorial-skip-btn {
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 10px;
+}
+
+.tutorial-skip-btn:hover {
+  color: var(--text-main);
+  border-color: var(--gold);
+}
+
 .stage-bottom-bar {
   position: absolute;
   left: 12px;
@@ -1028,6 +1079,57 @@ input[type="range"]::-moz-range-thumb {
 .mosaic-btn:hover {
   background: rgba(200, 162, 88, 0.28);
   transform: translateY(-1px);
+}
+
+.tutorial-banner {
+  position: absolute;
+  top: 66px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: rgba(16, 22, 30, 0.92);
+  border: 1px solid rgba(240, 214, 147, 0.55);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.48);
+  z-index: 8;
+  max-width: 90%;
+}
+
+.tutorial-step-badge {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(92, 225, 198, 0.18);
+  border: 1px solid rgba(92, 225, 198, 0.5);
+  color: #8cf2dd;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.tutorial-text {
+  font-size: 11.5px;
+  color: var(--gold-bright);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tutorial-skip-btn {
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 10px;
+}
+
+.tutorial-skip-btn:hover {
+  color: var(--text-main);
+  border-color: var(--gold);
 }
 
 .stage-bottom-bar {

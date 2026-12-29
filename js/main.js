@@ -25,9 +25,17 @@
       this.state = new Fresco.GameState(this.levelManager.getCurrent());
       this.mosaicTiles = new Fresco.MosaicTiles();
       this.rippleSim = new Fresco.RippleSimulation(3);
-      this.levelTimeLeft = 120; // 2:00 remaining time per level
+      this.levelTimeLeft = 150; // Generous 2:30 time for Level 1 Easy
       this.tileMoves = 0;       // Tracks unnecessary movements for efficiency scoring
       this.liveScore = 0;
+      this.tutorialStep = 0;
+      this.tutorialActive = true;
+      this.tutorialSteps = [
+        'Select a mosaic tile along the narrow channel (click a tile or press Tab).',
+        'Shift the tile left or right to line it up with the ripples (◄ / ► or Shift+←/→).',
+        'Rotate or cycle alignment to oppose incoming waves (↻ / R or ◫ / T).',
+        'Confirm your adjustment (✓ or Enter) to cancel destructive ripples before the plaster dries!'
+      ];
       this.physics = new Fresco.OpticsPhysics(
         Fresco.CONSTANTS.FIELD_W,
         Fresco.CONSTANTS.FIELD_H
@@ -130,6 +138,13 @@
       this.hud.syncStatic(this.state);
       this._syncMosaicHUD();
 
+      document.getElementById('btn-tutorial-skip')?.addEventListener('click', () => {
+        this.tutorialActive = false;
+        document.getElementById('tutorial-banner')?.classList.add('hidden');
+        this.audio.play('click');
+      });
+
+      this._syncTutorialBanner();
       await this.assets.loadAll();
       this.engine.start();
     }
@@ -272,37 +287,48 @@
       // Mosaic tile HUD buttons
       document.getElementById('btn-tile-prev')?.addEventListener('click', () => {
         this.mosaicTiles.selectNext(-1);
+        this._advanceTutorial(0);
         this._syncMosaicHUD();
         this.audio.play('click');
       });
       document.getElementById('btn-tile-next')?.addEventListener('click', () => {
         this.mosaicTiles.selectNext(1);
+        this._advanceTutorial(0);
         this._syncMosaicHUD();
         this.audio.play('click');
       });
       document.getElementById('btn-tile-rot')?.addEventListener('click', () => {
         const tile = this.mosaicTiles.rotateSelected(45, true);
+        this.tileMoves++;
+        this._advanceTutorial(2);
         this.rippleSim.emitRipple(tile.channel, { t: tile.t, dir: 1, strength: 1.35, speed: 0.32 });
         this._syncMosaicHUD();
         this.audio.play('click');
       });
       document.getElementById('btn-tile-left')?.addEventListener('click', () => {
         this.mosaicTiles.shiftLateral(-4, true);
+        this.tileMoves++;
+        this._advanceTutorial(1);
         this._syncMosaicHUD();
         this.audio.play('click');
       });
       document.getElementById('btn-tile-right')?.addEventListener('click', () => {
         this.mosaicTiles.shiftLateral(4, true);
+        this.tileMoves++;
+        this._advanceTutorial(1);
         this._syncMosaicHUD();
         this.audio.play('click');
       });
       document.getElementById('btn-tile-align')?.addEventListener('click', () => {
         this.mosaicTiles.cycleAlignment(true);
+        this.tileMoves++;
+        this._advanceTutorial(2);
         this._syncMosaicHUD();
         this.audio.play('click');
       });
       document.getElementById('btn-tile-confirm')?.addEventListener('click', () => {
         this.mosaicTiles.confirmPreview();
+        this._advanceTutorial(3);
         this._syncMosaicHUD();
         this.audio.play('pinConfirm');
         this.modals.showToast('Mosaic tile adjustment confirmed.');
@@ -689,6 +715,7 @@
       }
       this.controls.sync(this.state);
       this.hud.syncStatic(this.state);
+      this._syncTutorialBanner();
       if (mode === 'sandbox') {
         this.modals.showToast('Optical Sandbox ready — experiment freely or toggle ground truth.');
       } else {
@@ -707,13 +734,51 @@
       this.modals.show('level-select-screen');
     }
 
+    _syncTutorialBanner() {
+      const banner = document.getElementById('tutorial-banner');
+      if (!banner) return;
+      const isLevel1 = this.state.specimen.level === 1 && !this.state.titleActive;
+      if (!this.tutorialActive || !isLevel1) {
+        banner.classList.add('hidden');
+        return;
+      }
+      banner.classList.remove('hidden');
+      const badge = document.getElementById('tutorial-step-badge');
+      const txt = document.getElementById('tutorial-text');
+      if (badge) badge.textContent = `STEP ${this.tutorialStep + 1}/4`;
+      if (txt) txt.textContent = this.tutorialSteps[this.tutorialStep] || '';
+    }
+
+    _advanceTutorial(stepIndex) {
+      if (!this.tutorialActive || this.state.specimen.level !== 1) return;
+      if (stepIndex === this.tutorialStep) {
+        this.tutorialStep++;
+        if (this.tutorialStep >= this.tutorialSteps.length) {
+          this.tutorialActive = false;
+          this.modals.showToast('Tutorial complete! Cancel ripples before the plaster dries.', 3200);
+        }
+        this._syncTutorialBanner();
+      }
+    }
+
     loadSpecimen(id) {
       const sp = this.levelManager.selectById(id, false);
       this.state.resetForSpecimen(sp);
       this.mosaicTiles.resetPlasterForDifficulty(sp.difficulty);
-      this.levelTimeLeft = sp.difficulty === 'Hard' ? 95 : sp.difficulty === 'Medium' ? 110 : 125;
+      if (sp.level === 1) {
+        // Calm water environment & extra adjustment time for Level 1 Easy
+        this.levelTimeLeft = 150;
+        this.mosaicTiles.dryingRate = 0.005;
+        this.rippleSim.tideDuration = 18.0;
+        this.tutorialStep = 0;
+        this.tutorialActive = true;
+      } else {
+        this.levelTimeLeft = sp.difficulty === 'Hard' ? 95 : sp.difficulty === 'Medium' ? 110 : 125;
+        this.rippleSim.tideDuration = 14.0;
+      }
       this.tileMoves = 0;
       this.liveScore = 0;
+      this._syncTutorialBanner();
       this.physics.loadSpecimen(sp);
       this.physics.preWarmDemo();
       this.controls.sync(this.state);
@@ -731,6 +796,7 @@
       this.transitions.flashView();
       this.controls.sync(this.state);
       this.hud.syncStatic(this.state);
+      this._syncTutorialBanner();
       this.audio.play('click');
     }
 
