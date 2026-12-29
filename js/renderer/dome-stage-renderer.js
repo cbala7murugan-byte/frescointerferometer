@@ -42,7 +42,7 @@
       const floorTop = h * 0.8;
       const ch = this._getChannels(w, h)[tile.channel];
       const y = floorTop + (h - floorTop) * (tile.t * tile.t);
-      const x = Fresco.Easing.lerp(ch.tx, ch.bx, tile.t);
+      const x = Fresco.Easing.lerp(ch.tx, ch.bx, tile.t) + (tile.shiftX || 0);
       const size = Math.max(16, Fresco.Easing.lerp(18, 28, tile.t));
       return { x, y, size };
     }

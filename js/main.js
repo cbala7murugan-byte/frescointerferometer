@@ -278,18 +278,44 @@
         this.audio.play('click');
       });
       document.getElementById('btn-tile-rot')?.addEventListener('click', () => {
-        const tile = this.mosaicTiles.rotateSelected(45);
+        const tile = this.mosaicTiles.rotateSelected(45, true);
         this.rippleSim.emitRipple(tile.channel, { t: tile.t, dir: 1, strength: 1.35, speed: 0.32 });
         this._syncMosaicHUD();
         this.audio.play('click');
       });
+      document.getElementById('btn-tile-left')?.addEventListener('click', () => {
+        this.mosaicTiles.shiftLateral(-4, true);
+        this._syncMosaicHUD();
+        this.audio.play('click');
+      });
+      document.getElementById('btn-tile-right')?.addEventListener('click', () => {
+        this.mosaicTiles.shiftLateral(4, true);
+        this._syncMosaicHUD();
+        this.audio.play('click');
+      });
+      document.getElementById('btn-tile-align')?.addEventListener('click', () => {
+        this.mosaicTiles.cycleAlignment(true);
+        this._syncMosaicHUD();
+        this.audio.play('click');
+      });
+      document.getElementById('btn-tile-confirm')?.addEventListener('click', () => {
+        this.mosaicTiles.confirmPreview();
+        this._syncMosaicHUD();
+        this.audio.play('pinConfirm');
+        this.modals.showToast('Mosaic tile adjustment confirmed.');
+      });
+      document.getElementById('btn-tile-cancel')?.addEventListener('click', () => {
+        this.mosaicTiles.cancelPreview();
+        this._syncMosaicHUD();
+        this.audio.play('pinRemove');
+      });
       document.getElementById('btn-tile-up')?.addEventListener('click', () => {
-        this.mosaicTiles.moveSelected(-0.08);
+        this.mosaicTiles.moveSelected(-0.08, true);
         this._syncMosaicHUD();
         this.audio.play('click');
       });
       document.getElementById('btn-tile-down')?.addEventListener('click', () => {
-        this.mosaicTiles.moveSelected(0.08);
+        this.mosaicTiles.moveSelected(0.08, true);
         this._syncMosaicHUD();
         this.audio.play('click');
       });
@@ -596,21 +622,41 @@
           this._syncMosaicHUD();
           this.audio.play('click');
         } else if (key === 'r' || key === 'arrowright') {
-          const tile = this.mosaicTiles.rotateSelected(45);
-          this.rippleSim.emitRipple(tile.channel, { t: tile.t, dir: 1, strength: 1.35, speed: 0.32 });
+          if (event.shiftKey) {
+            this.mosaicTiles.shiftLateral(4, true);
+          } else {
+            const tile = this.mosaicTiles.rotateSelected(45, true);
+            this.rippleSim.emitRipple(tile.channel, { t: tile.t, dir: 1, strength: 1.35, speed: 0.32 });
+          }
           this._syncMosaicHUD();
           this.audio.play('click');
         } else if (key === 'arrowleft') {
-          const tile = this.mosaicTiles.rotateSelected(-45);
-          this.rippleSim.emitRipple(tile.channel, { t: tile.t, dir: -1, strength: 1.2, speed: 0.28 });
+          if (event.shiftKey) {
+            this.mosaicTiles.shiftLateral(-4, true);
+          } else {
+            const tile = this.mosaicTiles.rotateSelected(-45, true);
+            this.rippleSim.emitRipple(tile.channel, { t: tile.t, dir: -1, strength: 1.2, speed: 0.28 });
+          }
           this._syncMosaicHUD();
           this.audio.play('click');
+        } else if (key === 't') {
+          this.mosaicTiles.cycleAlignment(true);
+          this._syncMosaicHUD();
+          this.audio.play('click');
+        } else if (key === 'enter' && this.mosaicTiles.hasPreview()) {
+          this.mosaicTiles.confirmPreview();
+          this._syncMosaicHUD();
+          this.audio.play('pinConfirm');
+        } else if (key === 'escape' && this.mosaicTiles.hasPreview()) {
+          this.mosaicTiles.cancelPreview();
+          this._syncMosaicHUD();
+          this.audio.play('pinRemove');
         } else if (key === 'arrowup') {
-          this.mosaicTiles.moveSelected(-0.08);
+          this.mosaicTiles.moveSelected(-0.08, true);
           this._syncMosaicHUD();
           this.audio.play('click');
         } else if (key === 'arrowdown') {
-          this.mosaicTiles.moveSelected(0.08);
+          this.mosaicTiles.moveSelected(0.08, true);
           this._syncMosaicHUD();
           this.audio.play('click');
         }
