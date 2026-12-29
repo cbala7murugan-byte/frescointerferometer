@@ -852,9 +852,13 @@
       const eEl = document.getElementById('ripple-energy');
       const cEl = document.getElementById('ripple-cancelled');
       const gEl = document.getElementById('ripple-global-pct');
+      const tsEl = document.getElementById('tide-state');
+      const tcEl = document.getElementById('tide-countdown');
       if (eEl) eEl.textContent = this.rippleSim.totalEnergy.toFixed(1);
       if (cEl) cEl.textContent = String(this.rippleSim.cancelledCount);
       if (gEl) gEl.textContent = `${this.rippleSim.completionPct || 0}%`;
+      if (tsEl) tsEl.textContent = this.rippleSim.tideState;
+      if (tcEl) tcEl.textContent = `${Math.ceil(this.rippleSim.tideCountdown)}s`;
     }
   }
 

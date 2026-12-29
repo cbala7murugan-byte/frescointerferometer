@@ -23,6 +23,13 @@
       this.cancelledCount = 0;
       this.lastCancelQuality = 0;
 
+      // Alternating tide-current conditions: Ebb (outgoing) <-> Flood (incoming)
+      this.tideState = 'Ebb';
+      this.tideDuration = 14.0;
+      this.tideTimer = 0;
+      this.tideCountdown = this.tideDuration;
+      this.tideCurrent = 0.09; // + outgoing (Ebb), - incoming (Flood)
+
       // Opposing emitters for each narrow channel (upstream + downstream)
       this.emitters = [
         { channel: 0, entryT: 0.02, dir: 1, interval: 1.15, timer: 0.1, baseStrength: 0.95, speed: 0.24 },
@@ -173,6 +180,15 @@
     }
 
     update(dt, _elapsed, mosaicTiles) {
+      // 0. Alternate between Ebb (outgoing) and Flood (incoming) tide currents
+      this.tideTimer += dt;
+      if (this.tideTimer >= this.tideDuration) {
+        this.tideTimer -= this.tideDuration;
+        this.tideState = this.tideState === 'Ebb' ? 'Flood' : 'Ebb';
+        this.tideCurrent = this.tideState === 'Ebb' ? 0.09 : -0.09;
+      }
+      this.tideCountdown = Math.max(0, +(this.tideDuration - this.tideTimer).toFixed(1));
+
       // 1. Spawn opposing waves at channel entry points
       for (const em of this.emitters) {
         em.timer += dt;
@@ -188,7 +204,7 @@
         }
       }
 
-      // 2. Propagate ripples and apply mosaic tile modulation
+      // 2. Propagate ripples with tide current influence and mosaic tile modulation
       for (let i = this.ripples.length - 1; i >= 0; i--) {
         const rp = this.ripples[i];
         rp.age += dt;
@@ -200,7 +216,7 @@
         rp.dirOffset = Fresco.Easing.lerp(rp.dirOffset, mod.dirOffset, Math.min(1, dt * 8));
         rp.phaseOffset = mod.phaseOffset;
         rp.strength = Math.max(0.2, Math.min(2.2, rp.baseStrength * mod.strengthMul));
-        rp.t += rp.dir * rp.speed * dt;
+        rp.t += (rp.dir * rp.speed + this.tideCurrent) * dt;
 
         if (rp.t > 1.04 || rp.t < -0.04) {
           // Interconnected channel coupling: transfer attenuated wave to adjacent channel
