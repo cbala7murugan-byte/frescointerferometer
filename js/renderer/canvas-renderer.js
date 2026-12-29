@@ -20,6 +20,7 @@
       );
       this.benchRenderer = new Fresco.OpticalBenchRenderer(assets, beamAnimator);
       this.menuScene = new Fresco.MenuSceneRenderer(assets);
+      this.domeStage = new Fresco.DomeStageRenderer();
     }
 
     render(state, physics, pointer, elapsed) {
@@ -42,35 +43,15 @@
       ctx.save();
       ctx.scale(dpr, dpr);
 
-      // Background dark studio gradient
-      const bgGrad = ctx.createRadialGradient(
-        vp.width * 0.5,
-        vp.height * 0.45,
-        60,
-        vp.width * 0.5,
-        vp.height * 0.5,
-        Math.max(vp.width, vp.height) * 0.72
+      // Renaissance architectural dome backdrop with scaffolding & ripple channels
+      this.domeStage.draw(
+        ctx,
+        vp.width,
+        vp.height,
+        elapsed,
+        state.wavelength.hex,
+        state.view === Fresco.CONSTANTS.VIEWS.BENCH ? null : vp.stageRect
       );
-      bgGrad.addColorStop(0, '#161c26');
-      bgGrad.addColorStop(1, '#080b0f');
-      ctx.fillStyle = bgGrad;
-      ctx.fillRect(0, 0, vp.width, vp.height);
-
-      // Subtle architectural blueprint grid
-      ctx.strokeStyle = 'rgba(200, 162, 88, 0.04)';
-      ctx.lineWidth = 1;
-      for (let gx = 0; gx < vp.width; gx += 48) {
-        ctx.beginPath();
-        ctx.moveTo(gx, 0);
-        ctx.lineTo(gx, vp.height);
-        ctx.stroke();
-      }
-      for (let gy = 0; gy < vp.height; gy += 48) {
-        ctx.beginPath();
-        ctx.moveTo(0, gy);
-        ctx.lineTo(vp.width, gy);
-        ctx.stroke();
-      }
 
       if (state.view === Fresco.CONSTANTS.VIEWS.BENCH) {
         this.benchRenderer.draw(ctx, vp, state, this.interferogram.offscreen);
