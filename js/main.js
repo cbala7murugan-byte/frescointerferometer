@@ -772,6 +772,14 @@
         this.rippleSim.tideDuration = 18.0;
         this.tutorialStep = 0;
         this.tutorialActive = true;
+      } else if (sp.level === 2) {
+        // Level 2 Easy: two simultaneous channel targets, Ebb/Flood reversals, slightly tighter time
+        this.levelTimeLeft = 125;
+        this.mosaicTiles.dryingRate = 0.008;
+        this.rippleSim.tideDuration = 12.0;
+        this.rippleSim.emitBurst(0, 1.15);
+        this.rippleSim.emitBurst(2, 1.15);
+        this.modals.showToast('Level 2: Coordinate both West & East channels before the plaster dries!', 3400);
       } else {
         this.levelTimeLeft = sp.difficulty === 'Hard' ? 95 : sp.difficulty === 'Medium' ? 110 : 125;
         this.rippleSim.tideDuration = 14.0;
