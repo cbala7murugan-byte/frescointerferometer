@@ -19,12 +19,21 @@
         Fresco.CONSTANTS.FIELD_H
       );
       this.benchRenderer = new Fresco.OpticalBenchRenderer(assets, beamAnimator);
+      this.menuScene = new Fresco.MenuSceneRenderer(assets);
     }
 
     render(state, physics, pointer, elapsed) {
       const ctx = this.ctx;
       const vp = this.vp;
       const dpr = vp.dpr;
+
+      if (state.titleActive) {
+        ctx.save();
+        ctx.scale(dpr, dpr);
+        this.menuScene.render(ctx, vp.width, vp.height, elapsed, state.reducedMotion);
+        ctx.restore();
+        return;
+      }
 
       // Update offscreen interferogram & phase buffers
       this.interferogram.updateBuffers(physics, state, elapsed);

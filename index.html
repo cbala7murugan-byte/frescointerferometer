@@ -8,7 +8,7 @@
   <link rel="stylesheet" href="css/styles.css" />
 </head>
 <body>
-  <div id="app" class="app-shell">
+  <div id="app" class="app-shell menu-active">
     <!-- Top Header -->
     <header class="topbar">
       <div class="brand">
@@ -250,24 +250,172 @@
       </aside>
     </main>
 
-    <!-- Title Launch Overlay -->
-    <div id="title-overlay" class="overlay title-overlay">
-      <div class="title-card">
-        <img src="images/crest-emblem.svg" alt="" class="title-emblem" />
-        <p class="eyebrow">DIGITAL HOLOGRAPHIC SPECKLE CONSERVATION STUDIO</p>
-        <h1 class="display-title">Fresco Interferometer</h1>
-        <p class="title-desc">
-          Illuminate historic lime-plaster murals with coherent laser interferometry. Apply gentle
-          thermal waves, tune carrier tilt and phase stepping, and uncover hidden subsurface
-          detachments, cracks, and deep cavities without touching the paint.
-        </p>
+    <!-- Renaissance Action-Puzzle Main Menu Overlay -->
+    <div id="title-overlay" class="overlay menu-overlay" role="dialog" aria-label="Fresco Interferometer Main Menu">
+      <div class="menu-frame">
+        <div class="menu-corner tl"></div>
+        <div class="menu-corner tr"></div>
+        <div class="menu-corner bl"></div>
+        <div class="menu-corner br"></div>
 
-        <div class="title-actions">
-          <button id="btn-start-campaign" class="primary-btn lg">Start Conservation Campaign</button>
-          <button id="btn-start-sandbox" class="secondary-btn lg">Open Optical Sandbox</button>
+        <header class="menu-header">
+          <div class="menu-crest-wrap">
+            <img src="images/crest-emblem.svg" alt="" class="menu-emblem" />
+          </div>
+          <p class="menu-eyebrow">FLORENTINE HOLOGRAPHIC CONSERVATION</p>
+          <h1 class="menu-title">Fresco Interferometer</h1>
+          <div class="menu-ornament">
+            <span></span>
+            <i class="ornament-diamond"></i>
+            <span></span>
+          </div>
+          <p class="menu-tagline">Unveil hidden voids, fractures, and plaster secrets beneath the dome of light.</p>
+        </header>
+
+        <nav class="menu-nav" aria-label="Main Menu">
+          <button id="btn-start-campaign" class="menu-btn primary-menu-btn">
+            <span class="menu-btn-icon">▶</span>
+            <span class="menu-btn-text">Play</span>
+            <span class="menu-btn-sub">Campaign</span>
+            <span class="menu-btn-shimmer"></span>
+          </button>
+
+          <button id="btn-menu-levels" class="menu-btn">
+            <span class="menu-btn-icon">◈</span>
+            <span class="menu-btn-text">Level Selection</span>
+            <span class="menu-btn-sub">4 Frescoes</span>
+            <span class="menu-btn-shimmer"></span>
+          </button>
+
+          <button id="btn-menu-howto" class="menu-btn">
+            <span class="menu-btn-icon">✦</span>
+            <span class="menu-btn-text">How to Play</span>
+            <span class="menu-btn-sub">Field Guide</span>
+            <span class="menu-btn-shimmer"></span>
+          </button>
+
+          <button id="btn-menu-settings" class="menu-btn">
+            <span class="menu-btn-icon">⚙</span>
+            <span class="menu-btn-text">Settings</span>
+            <span class="menu-btn-sub">Optics &amp; Audio</span>
+            <span class="menu-btn-shimmer"></span>
+          </button>
+
+          <button id="btn-menu-exit" class="menu-btn exit-btn">
+            <span class="menu-btn-icon">⏻</span>
+            <span class="menu-btn-text">Exit</span>
+            <span class="menu-btn-sub">Close Hall</span>
+            <span class="menu-btn-shimmer"></span>
+          </button>
+        </nav>
+
+        <footer class="menu-footer">
+          <button id="btn-start-sandbox" class="menu-chip">Open Optical Sandbox</button>
+          <span class="menu-sep">·</span>
+          <span class="menu-version">Studio Edition v1.0</span>
+        </footer>
+      </div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div id="settings-modal" class="overlay modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+      <div class="modal-card settings-card">
+        <div class="modal-head">
+          <div>
+            <span class="eyebrow">LABORATORY PREFERENCES</span>
+            <h2 id="settings-title">Settings</h2>
+          </div>
+          <button class="close-btn" data-close="settings-modal" aria-label="Close">×</button>
         </div>
 
-        <div class="quick-cases" id="title-quick-cases"></div>
+        <div class="settings-list">
+          <div class="setting-row">
+            <div class="setting-meta">
+              <strong>Master Volume</strong>
+              <span>Controls optical clicks, chimes, and thermal audio cues.</span>
+            </div>
+            <div class="setting-control wide-ctrl">
+              <input type="range" id="set-volume" min="0" max="100" step="5" value="85" />
+              <span class="control-val" id="set-volume-val">85%</span>
+            </div>
+          </div>
+
+          <label class="setting-row toggleable">
+            <div class="setting-meta">
+              <strong>Mute All Audio</strong>
+              <span>Silence sound effects throughout the studio.</span>
+            </div>
+            <input type="checkbox" id="set-mute" />
+            <span class="toggle-switch"></span>
+          </label>
+
+          <div class="setting-row">
+            <div class="setting-meta">
+              <strong>Default Laser Wavelength</strong>
+              <span>Starting illumination source when opening a mural.</span>
+            </div>
+            <div class="setting-control">
+              <select id="set-wavelength" class="studio-select">
+                <option value="457">457 nm · Diode Blue</option>
+                <option value="532" selected>532 nm · Nd:YAG Green</option>
+                <option value="589">589 nm · Sodium Amber</option>
+                <option value="632.8">632.8 nm · He-Ne Red</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-meta">
+              <strong>Speckle Grain Preset</strong>
+              <span>Surface micro-roughness texture in interferograms.</span>
+            </div>
+            <div class="setting-control wide-ctrl">
+              <input type="range" id="set-speckle" min="0" max="100" step="2" value="22" />
+              <span class="control-val" id="set-speckle-val">22%</span>
+            </div>
+          </div>
+
+          <label class="setting-row toggleable">
+            <div class="setting-meta">
+              <strong>Ambient Building Vibration</strong>
+              <span>Simulate subtle live structural drift on the canvas.</span>
+            </div>
+            <input type="checkbox" id="set-drift" checked />
+            <span class="toggle-switch"></span>
+          </label>
+
+          <label class="setting-row toggleable">
+            <div class="setting-meta">
+              <strong>Reduced Motion</strong>
+              <span>Soften parallax sway, sunbeam drift, and UI transitions.</span>
+            </div>
+            <input type="checkbox" id="set-reduced-motion" />
+            <span class="toggle-switch"></span>
+          </label>
+        </div>
+
+        <div class="settings-footer">
+          <button id="btn-reset-progress" class="secondary-btn danger-outline">Reset Saved Seals</button>
+          <button class="primary-btn" data-close="settings-modal">Save &amp; Done</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Exit Confirmation Overlay -->
+    <div id="exit-modal" class="overlay modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="exit-title">
+      <div class="modal-card exit-card">
+        <img src="images/crest-emblem.svg" alt="" class="exit-emblem" />
+        <span class="eyebrow">RESTORATION HALL</span>
+        <h2 id="exit-title">Depart the Studio?</h2>
+        <p class="exit-desc">
+          Your earned Gold Seals and laboratory preferences are saved automatically. You may close
+          this browser tab or return directly to the Renaissance main menu.
+        </p>
+        <div class="exit-actions">
+          <button id="btn-exit-confirm" class="secondary-btn danger-outline">Close Studio</button>
+          <button id="btn-exit-cancel" class="primary-btn">Return to Menu</button>
+        </div>
+        <p id="exit-note" class="exit-note hidden">Browser security prevents scripts from closing user-opened tabs — feel free to close this tab when ready.</p>
       </div>
     </div>
 
@@ -403,6 +551,7 @@
   <script src="js/game/game-state.js"></script>
 
   <!-- Canvas Renderers -->
+  <script src="js/renderer/menu-scene-renderer.js"></script>
   <script src="js/renderer/fresco-painter.js"></script>
   <script src="js/renderer/interferogram-renderer.js"></script>
   <script src="js/renderer/optical-bench-renderer.js"></script>

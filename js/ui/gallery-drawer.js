@@ -8,24 +8,9 @@
       this.levelManager = levelManager;
       this.onSelectSpecimen = onSelectSpecimen;
       this.gridEl = document.getElementById('gallery-grid');
-      this.quickEl = document.getElementById('title-quick-cases');
     }
 
     render(activeId) {
-      if (this.quickEl) {
-        this.quickEl.innerHTML = '';
-        for (const sp of this.levelManager.specimens) {
-          const btn = document.createElement('button');
-          btn.className = 'quick-case-card';
-          btn.innerHTML = `
-            <img src="${sp.imageSrc}" alt="${sp.title}" />
-            <div class="quick-case-label">${sp.title}</div>
-          `;
-          btn.addEventListener('click', () => this.onSelectSpecimen(sp.id, true));
-          this.quickEl.appendChild(btn);
-        }
-      }
-
       if (this.gridEl) {
         this.gridEl.innerHTML = '';
         for (const sp of this.levelManager.specimens) {

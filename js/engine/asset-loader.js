@@ -30,6 +30,7 @@
       const imageManifest = {
         crest: 'images/crest-emblem.svg',
         benchBg: 'images/optical-bench-bg.svg',
+        menuBg: 'images/menu-renaissance-bg.jpg',
         botanical: 'images/fresco-botanical.jpg',
         celestial: 'images/fresco-celestial.jpg',
         archway: 'images/fresco-archway.jpg',

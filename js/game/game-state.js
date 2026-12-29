@@ -20,6 +20,8 @@
       this.heatIntensity = 0.65;
       this.splitRatio = 0.5;
       this.revealTruth = false;
+      this.reducedMotion = false;
+      this.masterVolume = 0.85;
 
       // Interactive Optical Bench state (normalized 0..1 inside bench coordinate space)
       this.bench = {

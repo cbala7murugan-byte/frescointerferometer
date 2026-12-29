@@ -6,6 +6,7 @@
   class AudioManager {
     constructor() {
       this.muted = false;
+      this.masterVolume = 0.85;
       this.unlocked = false;
       this.elements = new Map();
       this.lastPlayed = new Map();
@@ -52,6 +53,12 @@
       }
     }
 
+    setMasterVolume(vol01) {
+      this.masterVolume = Fresco.Easing ? Fresco.Easing.clamp(vol01, 0, 1) : Math.max(0, Math.min(1, vol01));
+      const hum = this.elements.get('hum');
+      if (hum) hum.volume = this._manifest.hum.vol * this.masterVolume;
+    }
+
     setMuted(flag) {
       this.muted = Boolean(flag);
       if (this.muted) {
@@ -66,7 +73,7 @@
     }
 
     play(name, minCooldownMs = 60) {
-      if (this.muted || !this.unlocked) return;
+      if (this.muted || !this.unlocked || this.masterVolume <= 0.01) return;
       const now = performance.now();
       const prev = this.lastPlayed.get(name) || 0;
       if (now - prev < minCooldownMs) return;
@@ -80,7 +87,7 @@
           return;
         }
         const clone = base.cloneNode();
-        clone.volume = this._manifest[name].vol;
+        clone.volume = Math.min(1, this._manifest[name].vol * this.masterVolume);
         clone.play().catch(() => this._synthFallback(name));
       } catch (_) {
         this._synthFallback(name);

@@ -44,7 +44,7 @@
       this.gallery = new Fresco.GalleryDrawer(this.levelManager, (id, fromTitle) => {
         this.loadSpecimen(id);
         this.modals.hide('gallery-modal');
-        if (fromTitle) this.enterStudio('campaign');
+        if (fromTitle || this.state.titleActive) this.enterStudio('campaign');
       });
 
       this.controls = new Fresco.BenchControls({
@@ -124,6 +124,21 @@
       const unlockAudio = () => this.audio.unlock();
       document.addEventListener('pointerdown', unlockAudio, { once: true });
 
+      // Smooth mouse parallax for the Renaissance main menu scene
+      document.addEventListener('pointermove', (ev) => {
+        if (!this.state.titleActive || !this.renderer.menuScene) return;
+        const w = window.innerWidth || 1;
+        const h = window.innerHeight || 1;
+        this.renderer.menuScene.setPointer(ev.clientX / w, ev.clientY / h);
+      });
+
+      // Subtle brass click chime on menu button hover
+      document.querySelectorAll('.menu-btn').forEach((btn) => {
+        btn.addEventListener('pointerenter', () => {
+          this.audio.play('click', 90);
+        });
+      });
+
       document.getElementById('btn-start-campaign')?.addEventListener('click', () => {
         this.audio.unlock();
         this.audio.play('scan');
@@ -135,6 +150,53 @@
         this.audio.play('scan');
         this.enterStudio('sandbox');
       });
+
+      // Main Menu: Level Selection
+      document.getElementById('btn-menu-levels')?.addEventListener('click', () => {
+        this.audio.unlock();
+        this.audio.play('click');
+        this.gallery.render(this.state.specimen.id);
+        this.modals.show('gallery-modal');
+      });
+
+      // Main Menu: How to Play
+      document.getElementById('btn-menu-howto')?.addEventListener('click', () => {
+        this.audio.unlock();
+        this.audio.play('click');
+        this.modals.show('help-modal');
+      });
+
+      // Main Menu: Settings
+      document.getElementById('btn-menu-settings')?.addEventListener('click', () => {
+        this.audio.unlock();
+        this.audio.play('click');
+        this._syncSettingsUI();
+        this.modals.show('settings-modal');
+      });
+
+      // Main Menu: Exit
+      document.getElementById('btn-menu-exit')?.addEventListener('click', () => {
+        this.audio.unlock();
+        this.audio.play('click');
+        document.getElementById('exit-note')?.classList.add('hidden');
+        this.modals.show('exit-modal');
+      });
+
+      document.getElementById('btn-exit-cancel')?.addEventListener('click', () => {
+        this.audio.play('click');
+        this.modals.hide('exit-modal');
+      });
+
+      document.getElementById('btn-exit-confirm')?.addEventListener('click', () => {
+        this.audio.play('pinRemove');
+        try {
+          window.close();
+        } catch (_) {}
+        document.getElementById('exit-note')?.classList.remove('hidden');
+      });
+
+      // Settings modal controls
+      this._bindSettingsControls();
 
       document.getElementById('btn-gallery')?.addEventListener('click', () => {
         this.gallery.render(this.state.specimen.id);
@@ -150,15 +212,15 @@
       document.getElementById('btn-audio')?.addEventListener('click', () => {
         this.audio.unlock();
         const muted = this.audio.toggleMute();
-        const label = document.getElementById('audio-label');
-        const glyph = document.getElementById('audio-glyph');
-        if (label) label.textContent = muted ? 'Muted' : 'Sound';
-        if (glyph) glyph.textContent = muted ? '✕' : '♫';
+        this._syncAudioIndicators(muted);
       });
 
       document.getElementById('btn-home')?.addEventListener('click', () => {
         this.state.titleActive = true;
-        document.getElementById('title-overlay')?.classList.remove('hidden');
+        document.getElementById('app')?.classList.add('menu-active');
+        const overlay = document.getElementById('title-overlay');
+        overlay?.classList.remove('hidden', 'menu-exiting');
+        this.viewport.resize();
         this.physics.preWarmDemo();
         this.audio.play('click');
       });
@@ -173,6 +235,136 @@
         const nextSp = this.levelManager.next();
         this.loadSpecimen(nextSp.id);
       });
+    }
+
+    _syncAudioIndicators(muted) {
+      const label = document.getElementById('audio-label');
+      const glyph = document.getElementById('audio-glyph');
+      if (label) label.textContent = muted ? 'Muted' : 'Sound';
+      if (glyph) glyph.textContent = muted ? '✕' : '♫';
+      const setMute = document.getElementById('set-mute');
+      if (setMute) setMute.checked = muted;
+    }
+
+    _syncSettingsUI() {
+      const volEl = document.getElementById('set-volume');
+      const volVal = document.getElementById('set-volume-val');
+      const muteEl = document.getElementById('set-mute');
+      const wlEl = document.getElementById('set-wavelength');
+      const spkEl = document.getElementById('set-speckle');
+      const spkVal = document.getElementById('set-speckle-val');
+      const driftEl = document.getElementById('set-drift');
+      const rmEl = document.getElementById('set-reduced-motion');
+
+      const volPct = Math.round(this.state.masterVolume * 100);
+      if (volEl) volEl.value = String(volPct);
+      if (volVal) volVal.textContent = `${volPct}%`;
+      if (muteEl) muteEl.checked = this.audio.muted;
+      if (wlEl) wlEl.value = this.state.wavelengthKey;
+      const spkPct = Math.round(this.state.speckleAmount * 100);
+      if (spkEl) spkEl.value = String(spkPct);
+      if (spkVal) spkVal.textContent = `${spkPct}%`;
+      if (driftEl) driftEl.checked = this.state.ambientDrift;
+      if (rmEl) rmEl.checked = this.state.reducedMotion;
+    }
+
+    _bindSettingsControls() {
+      this._loadSettings();
+
+      document.getElementById('set-volume')?.addEventListener('input', (e) => {
+        const pct = parseFloat(e.target.value);
+        this.state.masterVolume = pct / 100;
+        this.audio.setMasterVolume(this.state.masterVolume);
+        const val = document.getElementById('set-volume-val');
+        if (val) val.textContent = `${Math.round(pct)}%`;
+        this._saveSettings();
+      });
+
+      document.getElementById('set-mute')?.addEventListener('change', (e) => {
+        this.audio.setMuted(e.target.checked);
+        this._syncAudioIndicators(e.target.checked);
+        this._saveSettings();
+      });
+
+      document.getElementById('set-wavelength')?.addEventListener('change', (e) => {
+        this.state.wavelengthKey = e.target.value;
+        this.controls.sync(this.state);
+        this._saveSettings();
+      });
+
+      document.getElementById('set-speckle')?.addEventListener('input', (e) => {
+        const pct = parseFloat(e.target.value);
+        this.state.speckleAmount = pct / 100;
+        const val = document.getElementById('set-speckle-val');
+        if (val) val.textContent = `${Math.round(pct)}%`;
+        this.controls.sync(this.state);
+        this._saveSettings();
+      });
+
+      document.getElementById('set-drift')?.addEventListener('change', (e) => {
+        this.state.ambientDrift = e.target.checked;
+        this.controls.sync(this.state);
+        this._saveSettings();
+      });
+
+      document.getElementById('set-reduced-motion')?.addEventListener('change', (e) => {
+        this.state.reducedMotion = e.target.checked;
+        this._saveSettings();
+      });
+
+      document.getElementById('btn-reset-progress')?.addEventListener('click', () => {
+        this.levelManager.bestSeals = {};
+        try {
+          localStorage.removeItem('fresco_interferometer_seals_v1');
+        } catch (_) {}
+        this.gallery.render(this.state.specimen.id);
+        this.audio.play('pinRemove');
+        this.modals.showToast('Saved conservation seals cleared.');
+      });
+    }
+
+    _loadSettings() {
+      try {
+        const raw = localStorage.getItem('fresco_interferometer_settings_v1');
+        if (!raw) return;
+        const s = JSON.parse(raw);
+        if (typeof s.masterVolume === 'number') {
+          this.state.masterVolume = s.masterVolume;
+          this.audio.setMasterVolume(s.masterVolume);
+        }
+        if (typeof s.muted === 'boolean') {
+          this.audio.setMuted(s.muted);
+          this._syncAudioIndicators(s.muted);
+        }
+        if (s.wavelengthKey && Fresco.CONSTANTS.WAVELENGTHS[s.wavelengthKey]) {
+          this.state.wavelengthKey = s.wavelengthKey;
+        }
+        if (typeof s.speckleAmount === 'number') {
+          this.state.speckleAmount = s.speckleAmount;
+        }
+        if (typeof s.ambientDrift === 'boolean') {
+          this.state.ambientDrift = s.ambientDrift;
+        }
+        if (typeof s.reducedMotion === 'boolean') {
+          this.state.reducedMotion = s.reducedMotion;
+        }
+      } catch (_) {}
+    }
+
+    _saveSettings() {
+      try {
+        localStorage.setItem(
+          'fresco_interferometer_settings_v1',
+          JSON.stringify({
+            masterVolume: this.state.masterVolume,
+            muted: this.audio.muted,
+            wavelengthKey: this.state.wavelengthKey,
+            speckleAmount: this.state.speckleAmount,
+            ambientDrift: this.state.ambientDrift,
+            reducedMotion: this.state.reducedMotion
+          })
+        );
+      } catch (_) {}
     }
 
     _bindCanvasEvents() {
@@ -307,11 +499,24 @@
 
     enterStudio(mode) {
       this.state.mode = mode;
-      this.state.titleActive = false;
-      document.getElementById('title-overlay')?.classList.add('hidden');
+      const overlay = document.getElementById('title-overlay');
+      const appEl = document.getElementById('app');
+      if (overlay && !overlay.classList.contains('hidden')) {
+        overlay.classList.add('menu-exiting');
+        setTimeout(() => {
+          this.state.titleActive = false;
+          appEl?.classList.remove('menu-active');
+          overlay.classList.add('hidden');
+          overlay.classList.remove('menu-exiting');
+          this.viewport.resize();
+        }, this.state.reducedMotion ? 80 : 320);
+      } else {
+        this.state.titleActive = false;
+        appEl?.classList.remove('menu-active');
+        this.viewport.resize();
+      }
       this.controls.sync(this.state);
       this.hud.syncStatic(this.state);
-      this.viewport.resize();
       if (mode === 'sandbox') {
         this.modals.showToast('Optical Sandbox ready — experiment freely or toggle ground truth.');
       } else {
@@ -410,11 +615,10 @@
         );
       }
 
-      // On title screen, maintain gentle living thermal wave motion
+      // On title screen, animate the Renaissance rotunda atmosphere, sunbeams & flowing water
       if (this.state.titleActive) {
-        const demoU = 0.5 + Math.cos(elapsed * 0.42) * 0.28;
-        const demoV = 0.5 + Math.sin(elapsed * 0.58) * 0.22;
-        this.physics.applyHeat(demoU, demoV, 0.36, dt);
+        this.renderer.menuScene.update(dt, this.state.reducedMotion);
+        return;
       }
 
       this.physics.step(dt, elapsed, this.state);
