@@ -134,6 +134,27 @@
           </div>
         </div>
 
+        <!-- Floating Mosaic Tile Control & Readout Pill -->
+        <div class="mosaic-hud" id="mosaic-hud" aria-label="Selected Mosaic Tile Controls">
+          <div class="mosaic-hud-info">
+            <span class="mosaic-id" id="mosaic-tile-id">M1</span>
+            <span class="mosaic-name" id="mosaic-tile-name">West Deflector</span>
+            <span class="mosaic-effect" id="mosaic-tile-effect">Direction</span>
+          </div>
+          <div class="mosaic-hud-metrics">
+            <span>Angle <strong id="mosaic-tile-angle">0°</strong></span>
+            <span>Pos <strong id="mosaic-tile-pos">34%</strong></span>
+            <span>State <strong id="mosaic-tile-state">Aligned</strong></span>
+          </div>
+          <div class="mosaic-hud-btns">
+            <button id="btn-tile-prev" class="mosaic-btn" title="Previous Tile ([)">‹</button>
+            <button id="btn-tile-rot" class="mosaic-btn" title="Rotate Tile (R / ← →)">↻</button>
+            <button id="btn-tile-up" class="mosaic-btn" title="Slide Upstream (↑)">▲</button>
+            <button id="btn-tile-down" class="mosaic-btn" title="Slide Downstream (↓)">▼</button>
+            <button id="btn-tile-next" class="mosaic-btn" title="Next Tile (Tab / ])">›</button>
+          </div>
+        </div>
+
         <!-- Floating Bottom Status Bar -->
         <div class="stage-bottom-bar">
           <span class="hint-text" id="hud-hint">Hold &amp; sweep the Thermal Lamp across the fresco to reveal subsurface plaster detachments as concentric fringes.</span>
@@ -553,6 +574,7 @@
   <script src="js/game/optics-physics.js"></script>
   <script src="js/game/defect-detector.js"></script>
   <script src="js/game/level-manager.js"></script>
+  <script src="js/game/mosaic-tiles.js"></script>
   <script src="js/game/game-state.js"></script>
 
   <!-- Canvas Renderers -->

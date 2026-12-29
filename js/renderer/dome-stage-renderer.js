@@ -30,7 +30,36 @@
       }
     }
 
-    draw(ctx, w, h, elapsed, accentHex, stageRect) {
+    _getChannels(w, h) {
+      return [
+        { tx: w * 0.32, bx: w * 0.21, tw: 14, bw: 28 },
+        { tx: w * 0.5, bx: w * 0.5, tw: 18, bw: 36 },
+        { tx: w * 0.68, bx: w * 0.79, tw: 14, bw: 28 }
+      ];
+    }
+
+    getTileScreenPos(tile, w, h) {
+      const floorTop = h * 0.8;
+      const ch = this._getChannels(w, h)[tile.channel];
+      const y = floorTop + (h - floorTop) * (tile.t * tile.t);
+      const x = Fresco.Easing.lerp(ch.tx, ch.bx, tile.t);
+      const size = Math.max(16, Fresco.Easing.lerp(18, 28, tile.t));
+      return { x, y, size };
+    }
+
+    hitTestTile(sx, sy, w, h, mosaicTiles) {
+      if (!mosaicTiles) return null;
+      for (let i = mosaicTiles.tiles.length - 1; i >= 0; i--) {
+        const tile = mosaicTiles.tiles[i];
+        const pos = this.getTileScreenPos(tile, w, h);
+        if (Math.hypot(sx - pos.x, sy - pos.y) <= pos.size * 0.95) {
+          return tile;
+        }
+      }
+      return null;
+    }
+
+    draw(ctx, w, h, elapsed, accentHex, stageRect, mosaicTiles) {
       ctx.save();
 
       // 1. Warm Renaissance interior stone gradient (kept low-luminance behind stage for contrast)
@@ -59,7 +88,12 @@
       this._drawColumns(ctx, w, h);
 
       // 5. Floor apron & multiple narrow flowing water ripple channels
-      this._drawFloorAndChannels(ctx, w, h, elapsed);
+      this._drawFloorAndChannels(ctx, w, h, elapsed, mosaicTiles);
+
+      // 5b. Interactive adjustable mosaic tiles positioned along the narrow channels
+      if (mosaicTiles) {
+        this._drawMosaicTiles(ctx, w, h, elapsed, mosaicTiles);
+      }
 
       // 6. Flanking wooden scaffolding platforms, ladders & cross-braces
       this._drawScaffolding(ctx, w, h, elapsed);
@@ -253,7 +287,7 @@
       ctx.restore();
     }
 
-    _drawFloorAndChannels(ctx, w, h, elapsed) {
+    _drawFloorAndChannels(ctx, w, h, elapsed, mosaicTiles) {
       const floorTop = h * 0.8;
       const floorH = h - floorTop;
 
@@ -282,11 +316,7 @@
       ctx.stroke();
 
       // Three narrow flowing water ripple channels (left, center, right)
-      const channels = [
-        { tx: w * 0.32, bx: w * 0.21, tw: 14, bw: 28 },
-        { tx: w * 0.5, bx: w * 0.5, tw: 18, bw: 36 },
-        { tx: w * 0.68, bx: w * 0.79, tw: 14, bw: 28 }
-      ];
+      const channels = this._getChannels(w, h);
 
       for (const ch of channels) {
         // Recessed stone channel border
@@ -324,21 +354,25 @@
         ctx.stroke();
       }
 
-      // Animated flowing ripples & golden caustic glints inside all 3 channels
+      // Animated flowing ripples modulated by nearby adjustable mosaic tiles
       ctx.globalCompositeOperation = 'screen';
       for (const rp of this.ripples) {
         const ch = channels[rp.channel];
         const t = (rp.t + elapsed * rp.speed * 0.35) % 1;
+        const mod = mosaicTiles
+          ? mosaicTiles.sampleChannelMod(rp.channel, t)
+          : { dirOffset: 0, phaseOffset: 0, strengthMul: 1 };
+
         const y = floorTop + (h - floorTop) * (t * t);
-        const cx = Fresco.Easing.lerp(ch.tx, ch.bx, t);
-        const halfW = Fresco.Easing.lerp(ch.tw, ch.bw, t) * 0.42 * rp.len;
-        const alpha = Math.sin(t * Math.PI) * 0.42;
-        const wobble = Math.sin(elapsed * 3.1 + rp.phase) * 1.4;
+        const cx = Fresco.Easing.lerp(ch.tx, ch.bx, t) + mod.dirOffset;
+        const halfW = Fresco.Easing.lerp(ch.tw, ch.bw, t) * 0.42 * rp.len * Math.min(1.6, mod.strengthMul);
+        const alpha = Math.min(0.85, Math.sin(t * Math.PI) * 0.42 * mod.strengthMul);
+        const wobble = Math.sin(elapsed * 3.1 + rp.phase + mod.phaseOffset) * (1.4 * Math.min(1.8, mod.strengthMul));
 
         ctx.strokeStyle = t > 0.4
           ? `rgba(128, 244, 232, ${alpha.toFixed(3)})`
           : `rgba(255, 228, 160, ${(alpha * 0.9).toFixed(3)})`;
-        ctx.lineWidth = 1 + t * 1.2;
+        ctx.lineWidth = (1 + t * 1.2) * Math.min(1.5, Math.max(0.7, mod.strengthMul));
         ctx.lineCap = 'round';
         ctx.beginPath();
         ctx.moveTo(cx - halfW, y + wobble);
@@ -346,6 +380,72 @@
         ctx.stroke();
       }
 
+      ctx.restore();
+    }
+
+    _drawMosaicTiles(ctx, w, h, elapsed, mosaicTiles) {
+      const selected = mosaicTiles.getSelected();
+      const effectColors = {
+        direction: '#f0d693',
+        phase: '#5ce1e6',
+        strength: '#ffab4c'
+      };
+
+      ctx.save();
+      for (const tile of mosaicTiles.tiles) {
+        const pos = this.getTileScreenPos(tile, w, h);
+        const isSel = selected && selected.id === tile.id;
+        const color = effectColors[tile.effect] || '#f0d693';
+        const rad = (tile.orientationDeg * Math.PI) / 180;
+
+        ctx.save();
+        ctx.translate(pos.x, pos.y);
+
+        // Selection glow ring
+        if (isSel) {
+          const pulse = 1 + 0.14 * Math.sin(elapsed * 4.2);
+          ctx.strokeStyle = '#fae3a0';
+          ctx.lineWidth = 2;
+          ctx.globalAlpha = 0.85;
+          ctx.beginPath();
+          ctx.arc(0, 0, pos.size * 0.86 * pulse, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.globalAlpha = 1;
+        }
+
+        // Rotated ornate mosaic diamond/square tile
+        ctx.rotate(rad);
+        const hs = pos.size * 0.5;
+        ctx.fillStyle = isSel ? '#2d261c' : '#1b2027';
+        ctx.strokeStyle = isSel ? '#fae3a0' : color;
+        ctx.lineWidth = isSel ? 2 : 1.4;
+        ctx.fillRect(-hs, -hs, pos.size, pos.size);
+        ctx.strokeRect(-hs, -hs, pos.size, pos.size);
+
+        // Orientation directional notch inside tile
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.moveTo(0, -hs + 2);
+        ctx.lineTo(4, -hs + 8);
+        ctx.lineTo(-4, -hs + 8);
+        ctx.closePath();
+        ctx.fill();
+
+        // Center brass jewel
+        ctx.beginPath();
+        ctx.arc(0, 0, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+
+        // Subtle tile ID badge
+        ctx.save();
+        ctx.fillStyle = isSel ? '#fae3a0' : 'rgba(237, 230, 214, 0.75)';
+        ctx.font = 'bold 8.5px Consolas, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(tile.id, pos.x, pos.y + pos.size * 0.88 + 6);
+        ctx.restore();
+      }
       ctx.restore();
     }
 
