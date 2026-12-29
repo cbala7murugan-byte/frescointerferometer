@@ -25,7 +25,7 @@
       if (this.modeBadge) {
         this.modeBadge.textContent = state.mode === 'sandbox' ? 'OPTICAL SANDBOX' : 'CAMPAIGN STUDIO';
       }
-      if (this.caseName) this.caseName.textContent = sp.title;
+      if (this.caseName) this.caseName.textContent = `Level ${sp.level || 1} · ${sp.title}`;
       if (this.caseMeta) this.caseMeta.textContent = `${sp.subtitle} · ${sp.difficulty}`;
       if (this.pinsPill) {
         const total = sp.defects.length;

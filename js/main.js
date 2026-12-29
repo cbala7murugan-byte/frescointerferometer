@@ -25,6 +25,9 @@
       this.state = new Fresco.GameState(this.levelManager.getCurrent());
       this.mosaicTiles = new Fresco.MosaicTiles();
       this.rippleSim = new Fresco.RippleSimulation(3);
+      this.levelTimeLeft = 120; // 2:00 remaining time per level
+      this.tileMoves = 0;       // Tracks unnecessary movements for efficiency scoring
+      this.liveScore = 0;
       this.physics = new Fresco.OpticsPhysics(
         Fresco.CONSTANTS.FIELD_W,
         Fresco.CONSTANTS.FIELD_H
@@ -331,7 +334,8 @@
       set('mosaic-tile-id', tile.id);
       set('mosaic-tile-name', tile.label);
       set('mosaic-tile-effect', tile.effect);
-      set('mosaic-tile-angle', `${tile.orientationDeg}°`);
+      set('mosaic-channel-info', ['West', 'Center', 'East'][tile.channel] || 'West');
+      set('mosaic-tile-angle', `${Math.round(tile.orientationDeg)}°`);
       set('mosaic-tile-pos', `${Math.round(tile.t * 100)}%`);
       set('mosaic-tile-state', this.mosaicTiles.getStateLabel(tile));
       set('ripple-energy', this.rippleSim.totalEnergy.toFixed(1));
@@ -707,6 +711,9 @@
       const sp = this.levelManager.selectById(id, false);
       this.state.resetForSpecimen(sp);
       this.mosaicTiles.resetPlasterForDifficulty(sp.difficulty);
+      this.levelTimeLeft = sp.difficulty === 'Hard' ? 95 : sp.difficulty === 'Medium' ? 110 : 125;
+      this.tileMoves = 0;
+      this.liveScore = 0;
       this.physics.loadSpecimen(sp);
       this.physics.preWarmDemo();
       this.controls.sync(this.state);
@@ -827,6 +834,16 @@
         return;
       }
 
+      // Countdown remaining time & compute live efficiency score
+      if (!this.state.titleActive && this.levelTimeLeft > 0) {
+        this.levelTimeLeft = Math.max(0, this.levelTimeLeft - dt);
+      }
+      const cancelPts = this.rippleSim.cancelledCount * 120;
+      const accuracyPts = (this.rippleSim.completionPct || 0) * 6;
+      const timeBonus = Math.round(this.levelTimeLeft * 3);
+      const movePenalty = Math.max(0, this.tileMoves - 6) * 15;
+      this.liveScore = Math.max(0, Math.round(cancelPts + accuracyPts + timeBonus - movePenalty));
+
       // Continuously update dynamic water ripples and lime-plaster drying timers
       this.rippleSim.update(dt, elapsed, this.mosaicTiles);
       this.mosaicTiles.updatePlaster(dt, (tile, status) => {
@@ -870,6 +887,16 @@
       if (tcEl) tcEl.textContent = `${Math.ceil(this.rippleSim.tideCountdown)}s`;
       const pEl = document.getElementById('mosaic-plaster-state');
       if (pEl) pEl.textContent = this.mosaicTiles.getPlasterLabel(this.mosaicTiles.getSelected());
+      const tEl = document.getElementById('hud-timer');
+      if (tEl) {
+        const secs = Math.ceil(this.levelTimeLeft);
+        const mm = String(Math.floor(secs / 60)).padStart(2, '0');
+        const ss = String(secs % 60).padStart(2, '0');
+        tEl.textContent = `${mm}:${ss}`;
+        tEl.className = 't-value ' + (secs <= 20 ? 'accent-danger' : 'accent-teal');
+      }
+      const sEl = document.getElementById('hud-score');
+      if (sEl) sEl.textContent = String(this.liveScore);
     }
   }
 

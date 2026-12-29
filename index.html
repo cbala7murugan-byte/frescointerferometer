@@ -116,6 +116,14 @@
 
         <!-- Floating Optical Telemetry -->
         <div class="stage-hud-right">
+          <div class="telemetry-chip" title="Remaining Time">
+            <span class="t-label">TIME</span>
+            <span class="t-value accent-teal" id="hud-timer">02:00</span>
+          </div>
+          <div class="telemetry-chip" title="Live Player Score">
+            <span class="t-label">SCORE</span>
+            <span class="t-value" id="hud-score">0</span>
+          </div>
           <div class="telemetry-chip" title="Fringe Visibility (Contrast)">
             <span class="t-label">VIS</span>
             <span class="t-value accent-teal" id="hud-visibility">98%</span>
@@ -142,10 +150,11 @@
             <span class="mosaic-effect" id="mosaic-tile-effect">Direction</span>
           </div>
           <div class="mosaic-hud-metrics">
+            <span>Channel <strong id="mosaic-channel-info">West</strong></span>
             <span>Angle <strong id="mosaic-tile-angle">0°</strong></span>
             <span>Pos <strong id="mosaic-tile-pos">34%</strong></span>
             <span>State <strong id="mosaic-tile-state">Aligned</strong></span>
-            <span>Energy <strong id="ripple-energy">0.0</strong></span>
+            <span>Strength <strong id="ripple-energy">0.0</strong></span>
             <span>Cancelled <strong id="ripple-cancelled">0</strong></span>
             <span>Global <strong id="ripple-global-pct">0%</strong></span>
             <span>Tide <strong id="tide-state">Ebb</strong> <em id="tide-countdown">14s</em></span>
