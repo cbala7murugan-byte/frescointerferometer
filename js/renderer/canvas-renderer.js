@@ -23,7 +23,7 @@
       this.domeStage = new Fresco.DomeStageRenderer();
     }
 
-    render(state, physics, pointer, elapsed, mosaicTiles) {
+    render(state, physics, pointer, elapsed, mosaicTiles, rippleSim) {
       const ctx = this.ctx;
       const vp = this.vp;
       const dpr = vp.dpr;
@@ -43,7 +43,7 @@
       ctx.save();
       ctx.scale(dpr, dpr);
 
-      // Renaissance architectural dome backdrop with scaffolding, ripple channels & adjustable mosaic tiles
+      // Renaissance architectural dome backdrop with scaffolding, dynamic ripple channels & adjustable mosaic tiles
       this.domeStage.draw(
         ctx,
         vp.width,
@@ -51,7 +51,8 @@
         elapsed,
         state.wavelength.hex,
         state.view === Fresco.CONSTANTS.VIEWS.BENCH ? null : vp.stageRect,
-        mosaicTiles
+        mosaicTiles,
+        rippleSim
       );
 
       if (state.view === Fresco.CONSTANTS.VIEWS.BENCH) {

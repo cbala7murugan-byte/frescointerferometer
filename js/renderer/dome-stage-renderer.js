@@ -59,7 +59,7 @@
       return null;
     }
 
-    draw(ctx, w, h, elapsed, accentHex, stageRect, mosaicTiles) {
+    draw(ctx, w, h, elapsed, accentHex, stageRect, mosaicTiles, rippleSim) {
       ctx.save();
 
       // 1. Warm Renaissance interior stone gradient (kept low-luminance behind stage for contrast)
@@ -88,7 +88,7 @@
       this._drawColumns(ctx, w, h);
 
       // 5. Floor apron & multiple narrow flowing water ripple channels
-      this._drawFloorAndChannels(ctx, w, h, elapsed, mosaicTiles);
+      this._drawFloorAndChannels(ctx, w, h, elapsed, mosaicTiles, rippleSim);
 
       // 5b. Interactive adjustable mosaic tiles positioned along the narrow channels
       if (mosaicTiles) {
@@ -287,7 +287,7 @@
       ctx.restore();
     }
 
-    _drawFloorAndChannels(ctx, w, h, elapsed, mosaicTiles) {
+    _drawFloorAndChannels(ctx, w, h, elapsed, mosaicTiles, rippleSim) {
       const floorTop = h * 0.8;
       const floorH = h - floorTop;
 
@@ -354,29 +354,60 @@
         ctx.stroke();
       }
 
-      // Animated flowing ripples modulated by nearby adjustable mosaic tiles
+      // Glowing designated channel entry points at the upstream edge
+      for (let idx = 0; idx < channels.length; idx++) {
+        const ch = channels[idx];
+        const pulse = 0.72 + 0.28 * Math.sin(elapsed * 2.8 + idx * 1.4);
+        const eg = ctx.createRadialGradient(ch.tx, floorTop + 2, 1, ch.tx, floorTop + 2, ch.tw * 1.15);
+        eg.addColorStop(0, `rgba(176, 250, 240, ${(0.58 * pulse).toFixed(3)})`);
+        eg.addColorStop(0.5, `rgba(92, 225, 198, ${(0.22 * pulse).toFixed(3)})`);
+        eg.addColorStop(1, 'rgba(92, 225, 198, 0)');
+        ctx.fillStyle = eg;
+        ctx.beginPath();
+        ctx.arc(ch.tx, floorTop + 2, ch.tw * 1.15, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Animated flowing ripples driven by RippleSimulation (or fallback array)
       ctx.globalCompositeOperation = 'screen';
-      for (const rp of this.ripples) {
+      const activeRipples = rippleSim ? rippleSim.ripples : this.ripples;
+      for (const rp of activeRipples) {
         const ch = channels[rp.channel];
-        const t = (rp.t + elapsed * rp.speed * 0.35) % 1;
-        const mod = mosaicTiles
-          ? mosaicTiles.sampleChannelMod(rp.channel, t)
-          : { dirOffset: 0, phaseOffset: 0, strengthMul: 1 };
+        if (!ch) continue;
+
+        let t = rp.t;
+        let dirOffset = rp.dirOffset || 0;
+        let phaseOffset = rp.phaseOffset || 0;
+        let strength = rp.strength !== undefined ? rp.strength : 1;
+        let widthScale = rp.widthScale !== undefined ? rp.widthScale : (rp.len || 0.35);
+
+        if (!rippleSim) {
+          t = (rp.t + elapsed * rp.speed * 0.35) % 1;
+          if (mosaicTiles) {
+            const mod = mosaicTiles.sampleChannelMod(rp.channel, t);
+            dirOffset = mod.dirOffset;
+            phaseOffset = mod.phaseOffset;
+            strength = mod.strengthMul;
+          }
+        }
 
         const y = floorTop + (h - floorTop) * (t * t);
-        const cx = Fresco.Easing.lerp(ch.tx, ch.bx, t) + mod.dirOffset;
-        const halfW = Fresco.Easing.lerp(ch.tw, ch.bw, t) * 0.42 * rp.len * Math.min(1.6, mod.strengthMul);
-        const alpha = Math.min(0.85, Math.sin(t * Math.PI) * 0.42 * mod.strengthMul);
-        const wobble = Math.sin(elapsed * 3.1 + rp.phase + mod.phaseOffset) * (1.4 * Math.min(1.8, mod.strengthMul));
+        const cx = Fresco.Easing.lerp(ch.tx, ch.bx, t) + dirOffset;
+        const halfW = Fresco.Easing.lerp(ch.tw, ch.bw, t) * 0.44 * widthScale * Math.min(1.65, 0.72 + strength * 0.32);
+        const alpha = Math.min(0.9, Math.sin(Math.max(0, Math.min(1, t)) * Math.PI) * 0.42 * strength);
+        const wobble = Math.sin(elapsed * 3.2 + rp.phase + phaseOffset) * (1.35 * Math.min(2.0, strength));
+        const isReverse = rp.dir !== undefined && rp.dir < 0;
 
-        ctx.strokeStyle = t > 0.4
-          ? `rgba(128, 244, 232, ${alpha.toFixed(3)})`
-          : `rgba(255, 228, 160, ${(alpha * 0.9).toFixed(3)})`;
-        ctx.lineWidth = (1 + t * 1.2) * Math.min(1.5, Math.max(0.7, mod.strengthMul));
+        ctx.strokeStyle = isReverse
+          ? `rgba(255, 206, 132, ${alpha.toFixed(3)})`
+          : t > 0.38
+            ? `rgba(128, 244, 232, ${alpha.toFixed(3)})`
+            : `rgba(255, 228, 160, ${(alpha * 0.92).toFixed(3)})`;
+        ctx.lineWidth = (1 + t * 1.25) * Math.min(1.65, Math.max(0.7, strength * 0.85));
         ctx.lineCap = 'round';
         ctx.beginPath();
         ctx.moveTo(cx - halfW, y + wobble);
-        ctx.quadraticCurveTo(cx, y - wobble, cx + halfW, y + wobble * 0.5);
+        ctx.quadraticCurveTo(cx, y - wobble, cx + halfW, y + wobble * 0.55);
         ctx.stroke();
       }
 

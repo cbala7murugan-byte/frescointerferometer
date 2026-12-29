@@ -23,6 +23,8 @@
       this.transitions = new Fresco.TransitionManager();
 
       this.state = new Fresco.GameState(this.levelManager.getCurrent());
+      this.mosaicTiles = new Fresco.MosaicTiles();
+      this.rippleSim = new Fresco.RippleSimulation(3);
       this.physics = new Fresco.OpticsPhysics(
         Fresco.CONSTANTS.FIELD_W,
         Fresco.CONSTANTS.FIELD_H
@@ -123,6 +125,7 @@
       this.controls.sync(this.state);
       this.inspector.renderPins(this.state);
       this.hud.syncStatic(this.state);
+      this._syncMosaicHUD();
 
       await this.assets.loadAll();
       this.engine.start();
@@ -262,6 +265,49 @@
         }
         this.loadSpecimen(nextSp.id);
       });
+
+      // Mosaic tile HUD buttons
+      document.getElementById('btn-tile-prev')?.addEventListener('click', () => {
+        this.mosaicTiles.selectNext(-1);
+        this._syncMosaicHUD();
+        this.audio.play('click');
+      });
+      document.getElementById('btn-tile-next')?.addEventListener('click', () => {
+        this.mosaicTiles.selectNext(1);
+        this._syncMosaicHUD();
+        this.audio.play('click');
+      });
+      document.getElementById('btn-tile-rot')?.addEventListener('click', () => {
+        const tile = this.mosaicTiles.rotateSelected(45);
+        this.rippleSim.emitRipple(tile.channel, { t: tile.t, dir: 1, strength: 1.35, speed: 0.32 });
+        this._syncMosaicHUD();
+        this.audio.play('click');
+      });
+      document.getElementById('btn-tile-up')?.addEventListener('click', () => {
+        this.mosaicTiles.moveSelected(-0.08);
+        this._syncMosaicHUD();
+        this.audio.play('click');
+      });
+      document.getElementById('btn-tile-down')?.addEventListener('click', () => {
+        this.mosaicTiles.moveSelected(0.08);
+        this._syncMosaicHUD();
+        this.audio.play('click');
+      });
+    }
+
+    _syncMosaicHUD() {
+      const tile = this.mosaicTiles.getSelected();
+      if (!tile) return;
+      const set = (id, text) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = text;
+      };
+      set('mosaic-tile-id', tile.id);
+      set('mosaic-tile-name', tile.label);
+      set('mosaic-tile-effect', tile.effect);
+      set('mosaic-tile-angle', `${tile.orientationDeg}°`);
+      set('mosaic-tile-pos', `${Math.round(tile.t * 100)}%`);
+      set('mosaic-tile-state', this.mosaicTiles.getStateLabel(tile));
     }
 
     _syncAudioIndicators(muted) {
@@ -396,6 +442,26 @@
       this.bus.on('pointer:down', (p) => {
         if (this.state.titleActive) return;
 
+        // Check if player clicked an adjustable mosaic tile along the water channels
+        const hitTile = this.renderer.domeStage.hitTestTile(
+          p.x,
+          p.y,
+          this.viewport.width,
+          this.viewport.height,
+          this.mosaicTiles
+        );
+        if (hitTile) {
+          const wasSelected = this.mosaicTiles.getSelected().id === hitTile.id;
+          this.mosaicTiles.selectById(hitTile.id);
+          if (wasSelected) {
+            this.mosaicTiles.rotateSelected(45);
+          }
+          this.rippleSim.emitRipple(hitTile.channel, { t: hitTile.t, dir: 1, strength: 1.4, speed: 0.34 });
+          this._syncMosaicHUD();
+          this.audio.play('click');
+          return;
+        }
+
         if (this.state.view === Fresco.CONSTANTS.VIEWS.BENCH) {
           const hit = this.renderer.benchRenderer.hitTest(p.x, p.y, this.state);
           if (hit) {
@@ -518,6 +584,33 @@
         else if (key === ' ') {
           event.preventDefault();
           this.stepPhase();
+        } else if (key === '[' || key === 'tab') {
+          if (key === 'tab') event.preventDefault();
+          this.mosaicTiles.selectNext(key === '[' ? -1 : 1);
+          this._syncMosaicHUD();
+          this.audio.play('click');
+        } else if (key === ']') {
+          this.mosaicTiles.selectNext(1);
+          this._syncMosaicHUD();
+          this.audio.play('click');
+        } else if (key === 'r' || key === 'arrowright') {
+          const tile = this.mosaicTiles.rotateSelected(45);
+          this.rippleSim.emitRipple(tile.channel, { t: tile.t, dir: 1, strength: 1.35, speed: 0.32 });
+          this._syncMosaicHUD();
+          this.audio.play('click');
+        } else if (key === 'arrowleft') {
+          const tile = this.mosaicTiles.rotateSelected(-45);
+          this.rippleSim.emitRipple(tile.channel, { t: tile.t, dir: -1, strength: 1.2, speed: 0.28 });
+          this._syncMosaicHUD();
+          this.audio.play('click');
+        } else if (key === 'arrowup') {
+          this.mosaicTiles.moveSelected(-0.08);
+          this._syncMosaicHUD();
+          this.audio.play('click');
+        } else if (key === 'arrowdown') {
+          this.mosaicTiles.moveSelected(0.08);
+          this._syncMosaicHUD();
+          this.audio.play('click');
         }
       });
     }
@@ -683,6 +776,9 @@
         return;
       }
 
+      // Continuously update dynamic water ripples across the three narrow channels
+      this.rippleSim.update(dt, elapsed, this.mosaicTiles);
+
       this.physics.step(dt, elapsed, this.state);
       this.particles.update(dt);
       this.beamAnimator.update(dt);
@@ -702,7 +798,7 @@
     }
 
     render(_dt, elapsed) {
-      this.renderer.render(this.state, this.physics, this.input.pointer, elapsed);
+      this.renderer.render(this.state, this.physics, this.input.pointer, elapsed, this.mosaicTiles, this.rippleSim);
       this.hud.updateTelemetry(this.state, this.physics, performance.now());
     }
   }
