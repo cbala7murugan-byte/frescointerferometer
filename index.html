@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fresco Interferometer — Holographic Art Conservation Studio</title>
+  <link rel="icon" type="image/svg+xml" href="images/crest-emblem.svg" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand">
+        <img src="images/crest-emblem.svg" alt="Fresco Interferometer Emblem" class="brand-emblem" />
+        <div class="brand-text">
+          <span class="brand-title">FRESCO INTERFEROMETER</span>
+          <span class="brand-sub" id="mode-badge">CAMPAIGN STUDIO</span>
+        </div>
+      </div>
+
+      <nav class="view-tabs" aria-label="Viewport Mode">
+        <button class="view-tab" data-view="visible" title="Visible Light Inspection (1)">
+          <span class="tab-key">1</span> Fresco
+        </button>
+        <button class="view-tab active" data-view="fringe" title="Speckle Pattern Interferogram (2)">
+          <span class="tab-key">2</span> Interferogram
+        </button>
+        <button class="view-tab" data-view="split" title="Split Visible / Fringe Compare (3)">
+          <span class="tab-key">3</span> Split
+        </button>
+        <button class="view-tab" data-view="phase" title="Wrapped Phase Topography (4)">
+          <span class="tab-key">4</span> Phase Map
+        </button>
+        <button class="view-tab" data-view="bench" title="Optical Interferometer Bench (5)">
+          <span class="tab-key">5</span> Optical Bench
+        </button>
+      </nav>
+
+      <div class="topbar-actions">
+        <button id="btn-gallery" class="icon-btn" title="Select Fresco Specimen">
+          <span class="btn-glyph">◈</span> Cases
+        </button>
+        <button id="btn-audio" class="icon-btn" title="Toggle Audio">
+          <span class="btn-glyph" id="audio-glyph">♫</span> <span id="audio-label">Sound</span>
+        </button>
+        <button id="btn-help" class="icon-btn" title="Conservation &amp; Optics Guide">
+          <span class="btn-glyph">?</span> Guide
+        </button>
+        <button id="btn-home" class="icon-btn subtle" title="Return to Title">Home</button>
+      </div>
+    </header>
+
+    <!-- Main Conservation Workbench -->
+    <main class="workspace">
+      <!-- Left Tool Rail -->
+      <aside class="tool-rail" aria-label="Inspection Tools">
+        <div class="rail-group">
+          <span class="rail-label">INSPECT</span>
+          <button class="tool-btn" data-tool="inspect" title="Inspect &amp; Measure Surface (Q)">
+            <svg viewBox="0 0 24 24" class="tool-icon"><circle cx="11" cy="11" r="6" fill="none" stroke="currentColor" stroke-width="1.8"/><line x1="15.5" y1="15.5" x2="20" y2="20" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><line x1="11" y1="8" x2="11" y2="14" stroke="currentColor" stroke-width="1.4"/><line x1="8" y1="11" x2="14" y2="11" stroke="currentColor" stroke-width="1.4"/></svg>
+            <span>Inspect</span>
+          </button>
+          <button class="tool-btn active" data-tool="thermal" title="Thermal Excitation Lamp (W)">
+            <img src="sprites/thermal-lamp.svg" alt="" class="tool-sprite" />
+            <span>Thermal</span>
+          </button>
+          <button class="tool-btn" data-tool="piezo" title="Acoustic Piezo Pulse (E)">
+            <img src="sprites/piezo-shaker.svg" alt="" class="tool-sprite" />
+            <span>Piezo</span>
+          </button>
+        </div>
+
+        <div class="rail-divider"></div>
+
+        <div class="rail-group">
+          <span class="rail-label">TAG DEFECT</span>
+          <button class="tool-btn" data-tool="pin-detachment" title="Mark Plaster Detachment (A)">
+            <img src="sprites/pin-detachment.svg" alt="" class="tool-sprite small" />
+            <span>Detach</span>
+          </button>
+          <button class="tool-btn" data-tool="pin-crack" title="Mark Subsurface Crack (S)">
+            <img src="sprites/pin-crack.svg" alt="" class="tool-sprite small" />
+            <span>Crack</span>
+          </button>
+          <button class="tool-btn" data-tool="pin-void" title="Mark Deep Cavity Void (D)">
+            <img src="sprites/pin-void.svg" alt="" class="tool-sprite small" />
+            <span>Void</span>
+          </button>
+          <button class="tool-btn" data-tool="erase" title="Remove Marker Pin (X)">
+            <svg viewBox="0 0 24 24" class="tool-icon"><path d="M5 17L15 7l4 4-10 10H5v-4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><line x1="13" y1="9" x2="17" y2="13" stroke="currentColor" stroke-width="1.5"/></svg>
+            <span>Erase</span>
+          </button>
+        </div>
+
+        <div class="rail-spacer"></div>
+
+        <div class="rail-group">
+          <button id="btn-auto-align" class="rail-action" title="Auto-align Interferometer Optics">Align</button>
+          <button id="btn-clear-pins" class="rail-action subtle" title="Clear All Placed Markers">Clear</button>
+        </div>
+      </aside>
+
+      <!-- Center Canvas Stage -->
+      <section class="stage-wrap">
+        <canvas id="main-canvas" aria-label="Fresco Interferometer Interactive Canvas"></canvas>
+
+        <!-- Floating Case Header -->
+        <div class="stage-hud-left">
+          <div class="case-pill">
+            <span class="case-name" id="hud-case-name">San Lorenzo Vault</span>
+            <span class="case-meta" id="hud-case-meta">Botanical Medallion · Apprentice</span>
+          </div>
+          <div class="progress-pill" id="hud-pins-pill">0 / 3 Pins</div>
+        </div>
+
+        <!-- Floating Optical Telemetry -->
+        <div class="stage-hud-right">
+          <div class="telemetry-chip" title="Fringe Visibility (Contrast)">
+            <span class="t-label">VIS</span>
+            <span class="t-value accent-teal" id="hud-visibility">98%</span>
+          </div>
+          <div class="telemetry-chip" title="Active Laser Wavelength">
+            <span class="t-label">λ</span>
+            <span class="t-value" id="hud-wavelength">532 nm</span>
+          </div>
+          <div class="telemetry-chip" title="Peak Plaster Temperature">
+            <span class="t-label">TEMP</span>
+            <span class="t-value" id="hud-temp">21.0°C</span>
+          </div>
+          <div class="telemetry-chip" title="Optical Path Difference">
+            <span class="t-label">OPD</span>
+            <span class="t-value" id="hud-opd">0.00 μm</span>
+          </div>
+        </div>
+
+        <!-- Floating Bottom Status Bar -->
+        <div class="stage-bottom-bar">
+          <span class="hint-text" id="hud-hint">Hold &amp; sweep the Thermal Lamp across the fresco to reveal subsurface plaster detachments as concentric fringes.</span>
+          <span class="cursor-readout" id="hud-cursor">x: —  y: —  |  Δz: 0 nm</span>
+        </div>
+      </section>
+
+      <!-- Right Inspector & Optical Controls -->
+      <aside class="inspector">
+        <section class="panel-card mini-monitor-card">
+          <div class="panel-head">
+            <span>CCD HOLOGRAPHIC FEED</span>
+            <span class="live-dot" id="live-dot">LIVE</span>
+          </div>
+          <div class="mini-canvas-wrap">
+            <canvas id="mini-ccd-canvas" width="240" height="146"></canvas>
+            <div class="mini-scanline"></div>
+          </div>
+        </section>
+
+        <section class="panel-card">
+          <div class="panel-head">
+            <span>LASER &amp; INTERFEROMETRY</span>
+          </div>
+
+          <div class="control-block">
+            <span class="control-label">Wavelength (λ)</span>
+            <div class="wavelength-group" id="wavelength-buttons">
+              <button class="wl-btn" data-wl="457" style="--wl:#55a8ff">457</button>
+              <button class="wl-btn active" data-wl="532" style="--wl:#4ef29e">532</button>
+              <button class="wl-btn" data-wl="589" style="--wl:#ffbc42">589</button>
+              <button class="wl-btn" data-wl="632.8" style="--wl:#ff5570">633</button>
+            </div>
+          </div>
+
+          <div class="control-block">
+            <div class="control-row">
+              <span class="control-label">Phase Shift (φ)</span>
+              <span class="control-val" id="val-phase">0°</span>
+            </div>
+            <div class="slider-with-btn">
+              <input type="range" id="ctrl-phase" min="0" max="360" step="1" value="0" />
+              <button id="btn-phase-step" class="mini-btn" title="Step phase by π/2 (90°)">+π/2</button>
+            </div>
+          </div>
+
+          <div class="control-block">
+            <div class="control-row">
+              <span class="control-label">Carrier Tilt X</span>
+              <span class="control-val" id="val-tiltx">0.0</span>
+            </div>
+            <input type="range" id="ctrl-tiltx" min="-8" max="8" step="0.2" value="0" />
+          </div>
+
+          <div class="control-block">
+            <div class="control-row">
+              <span class="control-label">Carrier Tilt Y</span>
+              <span class="control-val" id="val-tilty">0.0</span>
+            </div>
+            <input type="range" id="ctrl-tilty" min="-8" max="8" step="0.2" value="0" />
+          </div>
+
+          <div class="control-block">
+            <div class="control-row">
+              <span class="control-label">Speckle Noise</span>
+              <span class="control-val" id="val-speckle">22%</span>
+            </div>
+            <input type="range" id="ctrl-speckle" min="0" max="100" step="2" value="22" />
+          </div>
+
+          <label class="toggle-row">
+            <span>Ambient Drift &amp; Vibration</span>
+            <input type="checkbox" id="ctrl-drift" checked />
+            <span class="toggle-switch"></span>
+          </label>
+        </section>
+
+        <section class="panel-card">
+          <div class="panel-head">
+            <span>THERMAL EXCITATION</span>
+            <button id="btn-cool" class="text-btn">Cool</button>
+          </div>
+          <div class="control-block">
+            <div class="control-row">
+              <span class="control-label">Lamp Intensity</span>
+              <span class="control-val" id="val-heat">65%</span>
+            </div>
+            <input type="range" id="ctrl-heat" min="20" max="100" step="5" value="65" />
+          </div>
+          <div class="heat-meter">
+            <div class="heat-meter-bar" id="heat-safety-bar" style="width: 12%"></div>
+          </div>
+          <div class="heat-meter-labels">
+            <span>21°C Safe</span>
+            <span id="heat-status-label">Nominal</span>
+            <span>42°C Max</span>
+          </div>
+        </section>
+
+        <section class="panel-card markers-card">
+          <div class="panel-head">
+            <span>DIAGNOSTIC MARKERS</span>
+            <span class="marker-count" id="marker-count">0</span>
+          </div>
+          <div id="markers-list" class="markers-list">
+            <p class="empty-note">No defects tagged yet. Use Detach, Crack, or Void pins.</p>
+          </div>
+
+          <div class="inspector-footer">
+            <button id="btn-reveal" class="secondary-btn hidden">Toggle Truth Overlay</button>
+            <button id="btn-submit" class="primary-btn">Submit Diagnosis</button>
+          </div>
+        </section>
+      </aside>
+    </main>
+
+    <!-- Title Launch Overlay -->
+    <div id="title-overlay" class="overlay title-overlay">
+      <div class="title-card">
+        <img src="images/crest-emblem.svg" alt="" class="title-emblem" />
+        <p class="eyebrow">DIGITAL HOLOGRAPHIC SPECKLE CONSERVATION STUDIO</p>
+        <h1 class="display-title">Fresco Interferometer</h1>
+        <p class="title-desc">
+          Illuminate historic lime-plaster murals with coherent laser interferometry. Apply gentle
+          thermal waves, tune carrier tilt and phase stepping, and uncover hidden subsurface
+          detachments, cracks, and deep cavities without touching the paint.
+        </p>
+
+        <div class="title-actions">
+          <button id="btn-start-campaign" class="primary-btn lg">Start Conservation Campaign</button>
+          <button id="btn-start-sandbox" class="secondary-btn lg">Open Optical Sandbox</button>
+        </div>
+
+        <div class="quick-cases" id="title-quick-cases"></div>
+      </div>
+    </div>
+
+    <!-- Specimen Gallery Modal -->
+    <div id="gallery-modal" class="overlay modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="gallery-title">
+      <div class="modal-card wide">
+        <div class="modal-head">
+          <div>
+            <span class="eyebrow">CONSERVATION ARCHIVE</span>
+            <h2 id="gallery-title">Fresco Specimens</h2>
+          </div>
+          <button class="close-btn" data-close="gallery-modal" aria-label="Close">×</button>
+        </div>
+        <div class="gallery-grid" id="gallery-grid"></div>
+      </div>
+    </div>
+
+    <!-- Conservation Report Modal -->
+    <div id="report-modal" class="overlay modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="report-title">
+      <div class="modal-card wide">
+        <div class="modal-head">
+          <div>
+            <span class="eyebrow">DIAGNOSTIC EVALUATION</span>
+            <h2 id="report-title">Conservation Report</h2>
+          </div>
+          <button class="close-btn" data-close="report-modal" aria-label="Close">×</button>
+        </div>
+        <div class="report-body">
+          <div class="report-canvas-wrap">
+            <canvas id="report-canvas" width="540" height="330"></canvas>
+            <div class="report-legend">
+              <span><i class="dot hit"></i> Confirmed Hit</span>
+              <span><i class="dot partial"></i> Type Mismatch</span>
+              <span><i class="dot missed"></i> Missed Defect</span>
+              <span><i class="dot false"></i> False Alarm</span>
+            </div>
+          </div>
+          <div class="report-stats">
+            <div class="seals-row" id="report-seals"></div>
+            <div class="score-hero">
+              <span class="score-num" id="report-score">94</span>
+              <span class="score-unit">/ 100</span>
+            </div>
+            <div class="stat-grid" id="report-stat-grid"></div>
+            <p class="report-note" id="report-note"></p>
+            <div class="report-actions">
+              <button id="btn-report-retry" class="secondary-btn">Retry Case</button>
+              <button id="btn-report-next" class="primary-btn">Next Specimen</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Physics & Conservation Guide Modal -->
+    <div id="help-modal" class="overlay modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="help-title">
+      <div class="modal-card">
+        <div class="modal-head">
+          <div>
+            <span class="eyebrow">FIELD MANUAL</span>
+            <h2 id="help-title">Reading Interferometric Fringes</h2>
+          </div>
+          <button class="close-btn" data-close="help-modal" aria-label="Close">×</button>
+        </div>
+        <div class="guide-grid">
+          <div class="guide-item">
+            <img src="sprites/pin-detachment.svg" alt="" />
+            <div>
+              <h3>Plaster Detachment</h3>
+              <p>Shows as <strong>concentric circular bullseye fringes</strong> when gently warmed. Loose plaster expands outward from the wall faster than bonded areas.</p>
+            </div>
+          </div>
+          <div class="guide-item">
+            <img src="sprites/pin-crack.svg" alt="" />
+            <div>
+              <h3>Subsurface Hairline Crack</h3>
+              <p>Shows as a <strong>sharp kink or break</strong> running across interference lines. Add <em>Carrier Tilt X/Y</em> to make hidden fracture discontinuities pop vividly.</p>
+            </div>
+          </div>
+          <div class="guide-item">
+            <img src="sprites/pin-void.svg" alt="" />
+            <div>
+              <h3>Deep Structural Void</h3>
+              <p>Shows as <strong>tightly packed elliptical fringe rings</strong> even under modest heat—trapped air pockets insulate the plaster and deform deeply.</p>
+            </div>
+          </div>
+          <div class="guide-item">
+            <img src="sprites/beam-splitter.svg" alt="" />
+            <div>
+              <h3>Optical Bench Alignment</h3>
+              <p>Switch to <strong>Optical Bench (5)</strong> to drag or rotate the reference mirror, object mirror, and beam splitter. High alignment raises fringe visibility toward 100%.</p>
+            </div>
+          </div>
+        </div>
+        <div class="formula-box">
+          <code>I(x,y) = I₀ · [1 + V · cos((4π / λ) · w(x,y,t) + φ + θ·r + ψ)]</code>
+          <span>Shorter wavelengths (457 nm blue) increase sensitivity; longer (632.8 nm red) widen fringe spacing.</span>
+        </div>
+        <div class="shortcuts-row">
+          <span><kbd>1–5</kbd> Views</span>
+          <span><kbd>Q/W/E</kbd> Tools</span>
+          <span><kbd>A/S/D/X</kbd> Pins</span>
+          <span><kbd>Space</kbd> +π/2 Phase Step</span>
+          <span><kbd>Right-Click</kbd> Remove Pin</span>
+        </div>
+      </div>
+    </div>
+
+    <div id="toast-container" class="toast-container" aria-live="polite"></div>
+  </div>
+
+  <!-- Engine -->
+  <script src="js/engine/constants.js"></script>
+  <script src="js/engine/event-bus.js"></script>
+  <script src="js/engine/asset-loader.js"></script>
+  <script src="js/engine/audio-manager.js"></script>
+  <script src="js/engine/input-manager.js"></script>
+  <script src="js/engine/viewport.js"></script>
+  <script src="js/engine/game-engine.js"></script>
+
+  <!-- Animations -->
+  <script src="js/animations/easing.js"></script>
+  <script src="js/animations/particle-system.js"></script>
+  <script src="js/animations/beam-animator.js"></script>
+  <script src="js/animations/fringe-animator.js"></script>
+  <script src="js/animations/transition-manager.js"></script>
+
+  <!-- Game Logic -->
+  <script src="js/game/fresco-specimens.js"></script>
+  <script src="js/game/optics-physics.js"></script>
+  <script src="js/game/defect-detector.js"></script>
+  <script src="js/game/level-manager.js"></script>
+  <script src="js/game/game-state.js"></script>
+
+  <!-- Canvas Renderers -->
+  <script src="js/renderer/fresco-painter.js"></script>
+  <script src="js/renderer/interferogram-renderer.js"></script>
+  <script src="js/renderer/optical-bench-renderer.js"></script>
+  <script src="js/renderer/canvas-renderer.js"></script>
+
+  <!-- Interface Components -->
+  <script src="js/ui/modal-manager.js"></script>
+  <script src="js/ui/hud.js"></script>
+  <script src="js/ui/bench-controls.js"></script>
+  <script src="js/ui/inspector-panel.js"></script>
+  <script src="js/ui/gallery-drawer.js"></script>
+
+  <!-- Entry Point -->
+  <script src="js/main.js"></script>
+</body>
+</html>
