@@ -41,10 +41,18 @@
       );
 
       this.inspector = new Fresco.InspectorPanel((id) => this.removePinById(id));
-      this.gallery = new Fresco.GalleryDrawer(this.levelManager, (id, fromTitle) => {
+      this.gallery = new Fresco.GalleryDrawer(this.levelManager, (id) => {
+        const enforceLock = this.state.mode !== 'sandbox' || this.state.titleActive;
+        const selected = this.levelManager.selectById(id, enforceLock);
+        if (!selected) {
+          this.modals.showToast('Complete the previous level to unlock this specimen.');
+          return;
+        }
+        this.modals.hide('level-select-screen');
         this.loadSpecimen(id);
-        this.modals.hide('gallery-modal');
-        if (fromTitle || this.state.titleActive) this.enterStudio('campaign');
+        if (this.state.titleActive) {
+          this.enterStudio('campaign');
+        }
       });
 
       this.controls = new Fresco.BenchControls({
@@ -151,12 +159,22 @@
         this.enterStudio('sandbox');
       });
 
-      // Main Menu: Level Selection
+      // Main Menu: Level Selection (dedicated full-screen 6-level view)
       document.getElementById('btn-menu-levels')?.addEventListener('click', () => {
         this.audio.unlock();
         this.audio.play('click');
-        this.gallery.render(this.state.specimen.id);
-        this.modals.show('gallery-modal');
+        this.openLevelSelect(true);
+      });
+
+      document.getElementById('btn-levels-back')?.addEventListener('click', () => {
+        this.audio.play('click');
+        this.modals.hide('level-select-screen');
+        if (this._levelsOpenedFromMenu) {
+          this.state.titleActive = true;
+          document.getElementById('app')?.classList.add('menu-active');
+          document.getElementById('title-overlay')?.classList.remove('hidden', 'menu-exiting');
+          this.viewport.resize();
+        }
       });
 
       // Main Menu: How to Play
@@ -199,8 +217,7 @@
       this._bindSettingsControls();
 
       document.getElementById('btn-gallery')?.addEventListener('click', () => {
-        this.gallery.render(this.state.specimen.id);
-        this.modals.show('gallery-modal');
+        this.openLevelSelect(false);
         this.audio.play('click');
       });
 
@@ -232,7 +249,17 @@
 
       document.getElementById('btn-report-next')?.addEventListener('click', () => {
         this.modals.hide('report-modal');
-        const nextSp = this.levelManager.next();
+        if (this.levelManager.currentIndex >= this.levelManager.specimens.length - 1) {
+          this.openLevelSelect(false);
+          return;
+        }
+        const enforceLock = this.state.mode !== 'sandbox';
+        const nextSp = this.levelManager.next(enforceLock);
+        if (!nextSp) {
+          this.modals.showToast('Score 45+ to unlock the next level, or retry this case!');
+          this.openLevelSelect(false);
+          return;
+        }
         this.loadSpecimen(nextSp.id);
       });
     }
@@ -313,13 +340,11 @@
       });
 
       document.getElementById('btn-reset-progress')?.addEventListener('click', () => {
-        this.levelManager.bestSeals = {};
-        try {
-          localStorage.removeItem('fresco_interferometer_seals_v1');
-        } catch (_) {}
-        this.gallery.render(this.state.specimen.id);
+        this.levelManager.resetProgress();
+        this.loadSpecimen(this.levelManager.getCurrent().id);
+        this.gallery.render(this.state.specimen.id, this.state.mode === 'sandbox' && !this.state.titleActive);
         this.audio.play('pinRemove');
-        this.modals.showToast('Saved conservation seals cleared.');
+        this.modals.showToast('Progress reset — Level 1 unlocked.');
       });
     }
 
@@ -524,18 +549,29 @@
       }
     }
 
+    openLevelSelect(fromMenu) {
+      this._levelsOpenedFromMenu = Boolean(fromMenu);
+      const isSandbox = this.state.mode === 'sandbox' && !this.state.titleActive;
+      this.gallery.render(this.state.specimen.id, isSandbox);
+      const backBtn = document.getElementById('btn-levels-back');
+      if (backBtn) {
+        backBtn.textContent = fromMenu ? '← Back to Menu' : '← Back to Studio';
+      }
+      this.modals.show('level-select-screen');
+    }
+
     loadSpecimen(id) {
-      const sp = this.levelManager.selectById(id);
+      const sp = this.levelManager.selectById(id, false);
       this.state.resetForSpecimen(sp);
       this.physics.loadSpecimen(sp);
       this.physics.preWarmDemo();
       this.controls.sync(this.state);
       this.inspector.renderPins(this.state);
       this.hud.syncStatic(this.state);
-      this.gallery.render(sp.id);
+      this.gallery.render(sp.id, this.state.mode === 'sandbox' && !this.state.titleActive);
       this.transitions.flashView();
       this.audio.play('scan');
-      this.modals.showToast(`Case loaded: ${sp.title}`);
+      this.modals.showToast(`Level ${sp.level} loaded: ${sp.title}`);
     }
 
     setView(view) {
@@ -590,12 +626,38 @@
         this.state.visibility,
         this.physics.overheatTimer
       );
+
+      let progOutcome = { passed: result.score >= this.levelManager.passScore, unlockedNext: false, isNewBest: false, unlockedLevelName: null };
       if (this.state.mode === 'campaign') {
-        this.levelManager.recordResult(this.state.specimen.id, result.seals);
+        progOutcome = this.levelManager.recordResult(
+          this.state.specimen.id,
+          result.score,
+          result.seals
+        );
       }
+
       this.inspector.renderReport(this.state.specimen, result, this.assets);
+
+      const nextBtn = document.getElementById('btn-report-next');
+      const isLastLevel = this.levelManager.currentIndex >= this.levelManager.specimens.length - 1;
+      if (nextBtn) {
+        if (isLastLevel) {
+          nextBtn.textContent = 'Back to Levels';
+        } else if (this.state.mode === 'sandbox' || this.levelManager.isUnlocked(this.levelManager.currentIndex + 1)) {
+          nextBtn.textContent = 'Next Level →';
+        } else {
+          nextBtn.textContent = 'Score 45+ to Unlock';
+        }
+      }
+
       this.modals.show('report-modal');
       this.audio.play('complete');
+
+      if (progOutcome.unlockedNext && progOutcome.unlockedLevelName) {
+        this.modals.showToast(`Unlocked: ${progOutcome.unlockedLevelName}!`, 3600);
+      } else if (progOutcome.isNewBest && this.state.mode === 'campaign') {
+        this.modals.showToast(`New High Score: ${result.score} / 100!`, 2800);
+      }
     }
 
     update(dt, elapsed) {

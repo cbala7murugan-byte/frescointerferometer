@@ -6,10 +6,11 @@
   Fresco.SPECIMENS = [
     {
       id: 'botanical',
+      level: 1,
       title: 'San Lorenzo Vault',
       subtitle: 'Botanical Medallion',
       era: 'c. 1468 · Florence',
-      difficulty: 'Apprentice',
+      difficulty: 'Easy',
       imageKey: 'botanical',
       imageSrc: 'images/fresco-botanical.jpg',
       palette: {
@@ -18,8 +19,8 @@
         secondary: '#a85a3a',
         gold: '#d8b467'
       },
-      ambientDrift: 0.14,
-      description: 'An early Renaissance lime-plaster medallion exhibiting moisture-induced detachment pockets around its gilded border.',
+      ambientDrift: 0.12,
+      description: 'Sweep the thermal lamp over a gilded medallion to locate three shallow plaster detachments.',
       defects: [
         {
           id: 'b1',
@@ -30,7 +31,7 @@
           rx: 0.105,
           ry: 0.125,
           angle: 0.25,
-          strength: 1.05
+          strength: 1.08
         },
         {
           id: 'b2',
@@ -52,16 +53,69 @@
           rx: 0.085,
           ry: 0.095,
           angle: 0.4,
-          strength: 0.92
+          strength: 0.96
+        }
+      ]
+    },
+    {
+      id: 'cloister',
+      level: 2,
+      title: 'Santa Croce Cloister',
+      subtitle: 'Olive Garland Lunette',
+      era: 'c. 1479 · Florence',
+      difficulty: 'Easy',
+      imageKey: 'cloister',
+      imageSrc: 'images/fresco-cloister.jpg',
+      palette: {
+        base: '#ccb998',
+        accent: '#718d62',
+        secondary: '#a96244',
+        gold: '#e0bc6f'
+      },
+      ambientDrift: 0.16,
+      description: 'Inspect sunlit cloister plaster for two loose pockets and your first concealed hairline crack.',
+      defects: [
+        {
+          id: 'cl1',
+          type: 'detachment',
+          label: 'West Garland Lifting',
+          u: 0.24,
+          v: 0.42,
+          rx: 0.102,
+          ry: 0.112,
+          angle: 0.18,
+          strength: 1.12
+        },
+        {
+          id: 'cl2',
+          type: 'crack',
+          label: 'Cloister Arch Fracture',
+          u: 0.47,
+          v: 0.26,
+          u2: 0.58,
+          v2: 0.54,
+          strength: 1.18
+        },
+        {
+          id: 'cl3',
+          type: 'detachment',
+          label: 'East Terrace Separation',
+          u: 0.77,
+          v: 0.62,
+          rx: 0.098,
+          ry: 0.105,
+          angle: -0.25,
+          strength: 1.06
         }
       ]
     },
     {
       id: 'celestial',
+      level: 3,
       title: 'Chapel of the Azure Dome',
       subtitle: 'Celestial Astrolabe',
       era: 'c. 1512 · Siena',
-      difficulty: 'Conservator',
+      difficulty: 'Medium',
       imageKey: 'celestial',
       imageSrc: 'images/fresco-celestial.jpg',
       palette: {
@@ -71,7 +125,7 @@
         gold: '#f0d48a'
       },
       ambientDrift: 0.22,
-      description: 'A lapis lazuli vault fresco with suspected thermal-cycling detachments and a concealed masonry crack crossing the outer astrolabe ring.',
+      description: 'A lapis lazuli dome hiding detachments, a meridian fracture, and a deep lower cavity void.',
       defects: [
         {
           id: 'c1',
@@ -92,7 +146,6 @@
           v: 0.34,
           u2: 0.69,
           v2: 0.56,
-          length: 0.26,
           strength: 1.15
         },
         {
@@ -121,10 +174,11 @@
     },
     {
       id: 'archway',
+      level: 4,
       title: 'Piazza Annunciation Lunette',
       subtitle: 'Gilded Archway Vista',
       era: 'c. 1495 · Umbria',
-      difficulty: 'Master',
+      difficulty: 'Medium',
       imageKey: 'archway',
       imageSrc: 'images/fresco-archway.jpg',
       palette: {
@@ -134,7 +188,7 @@
         gold: '#e0bc70'
       },
       ambientDrift: 0.28,
-      description: 'An architectural trompe-l’oeil fresco anchored to brick masonry. Deep air voids and twin settling fissures threaten the painted vault.',
+      description: 'Use carrier tilt to separate twin settling cracks, a deep spandrel void, and lifted plaster.',
       defects: [
         {
           id: 'a1',
@@ -192,11 +246,85 @@
       ]
     },
     {
+      id: 'loggia',
+      level: 5,
+      title: 'Medici Loggia Rotunda',
+      subtitle: 'Mosaic Compass Ceiling',
+      era: 'c. 1524 · Tuscany',
+      difficulty: 'Hard',
+      imageKey: 'loggia',
+      imageSrc: 'images/fresco-loggia.svg',
+      palette: {
+        base: '#2b4754',
+        accent: '#d6a44e',
+        secondary: '#9c4b39',
+        gold: '#f0cf80'
+      },
+      ambientDrift: 0.33,
+      description: 'Navigate strong vibration across gilded mosaics with twin voids and converging stress cracks.',
+      defects: [
+        {
+          id: 'l1',
+          type: 'void',
+          label: 'North-West Mosaic Cavity',
+          u: 0.25,
+          v: 0.32,
+          rx: 0.075,
+          ry: 0.062,
+          angle: 0.3,
+          strength: 1.6
+        },
+        {
+          id: 'l2',
+          type: 'crack',
+          label: 'Upper Radial Fissure',
+          u: 0.44,
+          v: 0.19,
+          u2: 0.56,
+          v2: 0.42,
+          strength: 1.24
+        },
+        {
+          id: 'l3',
+          type: 'detachment',
+          label: 'Central Compass Blister',
+          u: 0.52,
+          v: 0.62,
+          rx: 0.092,
+          ry: 0.088,
+          angle: -0.2,
+          strength: 1.05
+        },
+        {
+          id: 'l4',
+          type: 'void',
+          label: 'East Ribbing Void',
+          u: 0.77,
+          v: 0.44,
+          rx: 0.078,
+          ry: 0.064,
+          angle: -0.45,
+          strength: 1.52
+        },
+        {
+          id: 'l5',
+          type: 'crack',
+          label: 'Lower Cornice Crack',
+          u: 0.22,
+          v: 0.74,
+          u2: 0.42,
+          v2: 0.84,
+          strength: 1.18
+        }
+      ]
+    },
+    {
       id: 'hypogeum',
+      level: 6,
       title: 'Hypogeum Nocturne Wall',
       subtitle: 'Sunken Sun Fresco',
       era: 'c. 340 BCE · Tarquinia',
-      difficulty: 'Grand Master',
+      difficulty: 'Hard',
       imageKey: 'hypogeum',
       imageSrc: 'images/fresco-hypogeum.jpg',
       palette: {
@@ -205,8 +333,8 @@
         secondary: '#b89452',
         gold: '#e6b86a'
       },
-      ambientDrift: 0.36,
-      description: 'An ancient subterranean chamber mural under high humidity and micro-seismic drift. Tune wavelength and carrier tilt carefully to separate twin voids.',
+      ambientDrift: 0.38,
+      description: 'Our deepest conservation challenge: six severe defects beneath humid micro-seismic drift.',
       defects: [
         {
           id: 'h1',

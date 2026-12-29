@@ -32,8 +32,10 @@
         benchBg: 'images/optical-bench-bg.svg',
         menuBg: 'images/menu-renaissance-bg.jpg',
         botanical: 'images/fresco-botanical.jpg',
+        cloister: 'images/fresco-cloister.jpg',
         celestial: 'images/fresco-celestial.jpg',
         archway: 'images/fresco-archway.jpg',
+        loggia: 'images/fresco-loggia.svg',
         hypogeum: 'images/fresco-hypogeum.jpg'
       };
 

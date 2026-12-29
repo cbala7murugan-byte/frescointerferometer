@@ -283,7 +283,7 @@
           <button id="btn-menu-levels" class="menu-btn">
             <span class="menu-btn-icon">◈</span>
             <span class="menu-btn-text">Level Selection</span>
-            <span class="menu-btn-sub">4 Frescoes</span>
+            <span class="menu-btn-sub">6 Frescoes</span>
             <span class="menu-btn-shimmer"></span>
           </button>
 
@@ -419,19 +419,24 @@
       </div>
     </div>
 
-    <!-- Specimen Gallery Modal -->
-    <div id="gallery-modal" class="overlay modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="gallery-title">
-      <div class="modal-card wide">
-        <div class="modal-head">
-          <div>
-            <span class="eyebrow">CONSERVATION ARCHIVE</span>
-            <h2 id="gallery-title">Fresco Specimens</h2>
+    <!-- Dedicated Full-Screen Level Selection Screen -->
+    <section id="level-select-screen" class="overlay level-select-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="level-select-title">
+      <div class="level-select-shell">
+        <header class="level-select-header">
+          <div class="level-select-heading">
+            <span class="eyebrow">CONSERVATION ARCHIVE · 6 SPECIMENS</span>
+            <h2 id="level-select-title">Level Selection</h2>
+            <p class="level-select-summary" id="level-select-summary">Unlocked 1 / 6 · Completed 0 / 6 · Total Best 0</p>
           </div>
-          <button class="close-btn" data-close="gallery-modal" aria-label="Close">×</button>
-        </div>
-        <div class="gallery-grid" id="gallery-grid"></div>
+          <div class="level-select-actions">
+            <span class="unlock-rule-pill">Score 45+ to unlock next level</span>
+            <button id="btn-levels-back" class="secondary-btn back-menu-btn">← Back to Menu</button>
+          </div>
+        </header>
+
+        <div class="level-select-grid" id="level-select-grid"></div>
       </div>
-    </div>
+    </section>
 
     <!-- Conservation Report Modal -->
     <div id="report-modal" class="overlay modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="report-title">
