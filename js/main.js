@@ -791,6 +791,15 @@
         }
         this.rippleSim.emitBurst(null, 1.4);
         this.modals.showToast('Level 3 (Medium): Manage strong multi-channel interference!', 3600);
+      } else if (sp.level === 4) {
+        // Level 4 Medium: faster plaster drying, pre-dried priority sections, rapid direction shifts
+        this.levelTimeLeft = 100;
+        this.mosaicTiles.dryingRate = 0.018;
+        this.rippleSim.tideDuration = 9.0;
+        if (this.mosaicTiles.tiles[1]) this.mosaicTiles.tiles[1].plaster = 0.58;
+        if (this.mosaicTiles.tiles[4]) this.mosaicTiles.tiles[4].plaster = 0.58;
+        this.rippleSim.emitBurst(null, 1.45);
+        this.modals.showToast('Level 4 (Medium): Prioritize drying tiles M2 & M5 before they lock!', 3800);
       } else {
         this.levelTimeLeft = sp.difficulty === 'Hard' ? 95 : sp.difficulty === 'Medium' ? 110 : 125;
         this.rippleSim.tideDuration = 14.0;
