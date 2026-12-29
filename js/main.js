@@ -308,6 +308,8 @@
       set('mosaic-tile-angle', `${tile.orientationDeg}°`);
       set('mosaic-tile-pos', `${Math.round(tile.t * 100)}%`);
       set('mosaic-tile-state', this.mosaicTiles.getStateLabel(tile));
+      set('ripple-energy', this.rippleSim.totalEnergy.toFixed(1));
+      set('ripple-cancelled', String(this.rippleSim.cancelledCount));
     }
 
     _syncAudioIndicators(muted) {
@@ -800,6 +802,10 @@
     render(_dt, elapsed) {
       this.renderer.render(this.state, this.physics, this.input.pointer, elapsed, this.mosaicTiles, this.rippleSim);
       this.hud.updateTelemetry(this.state, this.physics, performance.now());
+      const eEl = document.getElementById('ripple-energy');
+      const cEl = document.getElementById('ripple-cancelled');
+      if (eEl) eEl.textContent = this.rippleSim.totalEnergy.toFixed(1);
+      if (cEl) cEl.textContent = String(this.rippleSim.cancelledCount);
     }
   }
 

@@ -411,6 +411,30 @@
         ctx.stroke();
       }
 
+      // Destructive cancellation burst feedback rings
+      if (rippleSim && rippleSim.cancelEvents) {
+        for (const ev of rippleSim.cancelEvents) {
+          const ch = channels[ev.channel];
+          if (!ch) continue;
+          const p = ev.age / ev.maxAge;
+          const y = floorTop + (h - floorTop) * (ev.t * ev.t);
+          const cx = Fresco.Easing.lerp(ch.tx, ch.bx, ev.t);
+          const rad = (8 + p * 28) * (0.85 + ev.quality * 0.45);
+          const alpha = (1 - p) * (0.65 + ev.quality * 0.3);
+
+          ctx.strokeStyle = `rgba(126, 255, 224, ${alpha.toFixed(3)})`;
+          ctx.lineWidth = 2.2 * (1 - p * 0.6);
+          ctx.beginPath();
+          ctx.ellipse(cx, y, rad, rad * 0.42, 0, 0, Math.PI * 2);
+          ctx.stroke();
+
+          ctx.fillStyle = `rgba(255, 246, 204, ${(alpha * 0.6).toFixed(3)})`;
+          ctx.beginPath();
+          ctx.arc(cx, y, Math.max(1.5, 4.5 * (1 - p)), 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
       ctx.restore();
     }
 
